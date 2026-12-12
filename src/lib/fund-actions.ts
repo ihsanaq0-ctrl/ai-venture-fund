@@ -110,29 +110,33 @@ function mapDonation(row: DonationRow): Pledge {
   };
 }
 
-async function hashPin(pin: string): Promise<string> {
+async function hashCredentials(username: string, password: string): Promise<string> {
   const { createHash } = await import("node:crypto");
-  return createHash("sha256").update(`ihsan-fund:${pin}`).digest("hex");
+  return createHash("sha256")
+    .update(`ihsan-fund:${username.trim()}:${password}`)
+    .digest("hex");
 }
 
 async function verifyAdminAccess(
   sql: Awaited<ReturnType<(typeof import("@/lib/db"))["getSql"]>>,
-  pin?: string,
-): Promise<{ ok: true; hasPin: boolean } | { ok: false; hasPin: true }> {
-  const rows = await sql<{ admin_pin_hash: string | null }>`
-    select admin_pin_hash from campaign_settings where id = 1
+  username?: string,
+  password?: string,
+): Promise<{ ok: true; adminUsername: string } | { ok: false }> {
+  const rows = await sql<{ admin_username: string | null; admin_pin_hash: string | null }>`
+    select admin_username, admin_pin_hash from campaign_settings where id = 1
   `;
-  const stored = rows[0]?.admin_pin_hash ?? null;
-  if (!stored) return { ok: true, hasPin: false };
-  if (!pin) return { ok: false, hasPin: true };
-  const candidate = await hashPin(pin);
+  const storedUser = rows[0]?.admin_username?.trim() || "ihsan_admin";
+  const storedHash = rows[0]?.admin_pin_hash ?? null;
+  if (!storedHash || !username || !password) return { ok: false };
+  if (username.trim() !== storedUser) return { ok: false };
+  const candidate = await hashCredentials(username, password);
   const { timingSafeEqual } = await import("node:crypto");
   const a = Buffer.from(candidate, "hex");
-  const b = Buffer.from(stored, "hex");
+  const b = Buffer.from(storedHash, "hex");
   if (a.length !== b.length || !timingSafeEqual(a, b)) {
-    return { ok: false, hasPin: true };
+    return { ok: false };
   }
-  return { ok: true, hasPin: true };
+  return { ok: true, adminUsername: storedUser };
 }
 
 export const getPublicFundData = createServerFn({ method: "GET" }).handler(
@@ -204,32 +208,32 @@ export const submitContribution = createServerFn({ method: "POST" })
     return mapDonation(rows[0]);
   });
 
-const pinInputSchema = z.object({
-  pin: z.string().max(64).optional(),
+const adminAuthInputSchema = z.object({
+  username: z.string().max(80).optional(),
+  password: z.string().max(128).optional(),
 });
 
 export type AdminDashboardResponse =
-  | { locked: true; hasAdminPin: true; error?: string }
+  | { locked: true; error?: string }
   | {
       locked: false;
-      hasAdminPin: boolean;
+      adminUsername: string;
       rails: Rails;
       campaign: CampaignSettings;
       donations: Pledge[];
     };
 
 export const getAdminDashboardData = createServerFn({ method: "POST" })
-  .validator((input: z.infer<typeof pinInputSchema>) => pinInputSchema.parse(input))
+  .validator((input: z.infer<typeof adminAuthInputSchema>) => adminAuthInputSchema.parse(input))
   .handler(async ({ data }): Promise<AdminDashboardResponse> => {
     const { getSql } = await import("@/lib/db");
     const sql = await getSql();
 
-    const auth = await verifyAdminAccess(sql, data.pin);
+    const auth = await verifyAdminAccess(sql, data.username, data.password);
     if (!auth.ok) {
       return {
         locked: true,
-        hasAdminPin: true,
-        error: data.pin ? "Incorrect Admin PIN." : undefined,
+        error: data.username || data.password ? "Invalid username or password." : undefined,
       };
     }
 
@@ -246,7 +250,7 @@ export const getAdminDashboardData = createServerFn({ method: "POST" })
 
     return {
       locked: false,
-      hasAdminPin: auth.hasPin,
+      adminUsername: auth.adminUsername,
       campaign: mapCampaign(campaignRows[0]),
       rails: mapRails(railsRows[0]),
       donations: donationRows.map(mapDonation),
@@ -254,7 +258,8 @@ export const getAdminDashboardData = createServerFn({ method: "POST" })
   });
 
 const railsSchema = z.object({
-  pin: z.string().max(64).optional(),
+  username: z.string().max(80),
+  password: z.string().max(128),
   rails: z.object({
     bankHolder: z.string().max(180),
     bankName: z.string().max(180),
@@ -278,8 +283,8 @@ export const savePaymentRailsFn = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<Rails> => {
     const { getSql } = await import("@/lib/db");
     const sql = await getSql();
-    const auth = await verifyAdminAccess(sql, data.pin);
-    if (!auth.ok) throw new Error("Unauthorized: invalid Admin PIN");
+    const auth = await verifyAdminAccess(sql, data.username, data.password);
+    if (!auth.ok) throw new Error("Unauthorized: invalid admin credentials.");
 
     const r = data.rails;
     const rows = await sql<RailsRow>`
@@ -307,7 +312,8 @@ export const savePaymentRailsFn = createServerFn({ method: "POST" })
   });
 
 const campaignSchema = z.object({
-  pin: z.string().max(64).optional(),
+  username: z.string().max(80),
+  password: z.string().max(128),
   goalAmount: z.number().finite().min(100).max(10000000),
   urgencyNote: z.string().trim().min(4).max(320),
 });
@@ -317,8 +323,8 @@ export const saveCampaignSettingsFn = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<CampaignSettings> => {
     const { getSql } = await import("@/lib/db");
     const sql = await getSql();
-    const auth = await verifyAdminAccess(sql, data.pin);
-    if (!auth.ok) throw new Error("Unauthorized: invalid Admin PIN");
+    const auth = await verifyAdminAccess(sql, data.username, data.password);
+    if (!auth.ok) throw new Error("Unauthorized: invalid admin credentials.");
 
     const rows = await sql<CampaignRow>`
       update campaign_settings
@@ -332,30 +338,38 @@ export const saveCampaignSettingsFn = createServerFn({ method: "POST" })
     return mapCampaign(rows[0]);
   });
 
-const updatePinSchema = z.object({
-  currentPin: z.string().max(64).optional(),
-  newPin: z.string().trim().max(64),
+const updateCredentialsSchema = z.object({
+  currentUsername: z.string().max(80),
+  currentPassword: z.string().max(128),
+  newUsername: z.string().trim().min(3).max(80),
+  newPassword: z.string().min(6).max(128),
 });
 
-export const updateAdminPinFn = createServerFn({ method: "POST" })
-  .validator((input: z.infer<typeof updatePinSchema>) => updatePinSchema.parse(input))
-  .handler(async ({ data }): Promise<{ hasAdminPin: boolean }> => {
+export const updateAdminCredentialsFn = createServerFn({ method: "POST" })
+  .validator((input: z.infer<typeof updateCredentialsSchema>) =>
+    updateCredentialsSchema.parse(input),
+  )
+  .handler(async ({ data }): Promise<{ adminUsername: string }> => {
     const { getSql } = await import("@/lib/db");
     const sql = await getSql();
-    const auth = await verifyAdminAccess(sql, data.currentPin);
-    if (!auth.ok) throw new Error("Current Admin PIN is incorrect.");
+    const auth = await verifyAdminAccess(sql, data.currentUsername, data.currentPassword);
+    if (!auth.ok) throw new Error("Current admin credentials are incorrect.");
 
-    const nextHash = data.newPin ? await hashPin(data.newPin) : null;
+    const nextHash = await hashCredentials(data.newUsername, data.newPassword);
     await sql`
       update campaign_settings
-      set admin_pin_hash = ${nextHash}, updated_at = now()
+      set
+        admin_username = ${data.newUsername.trim()},
+        admin_pin_hash = ${nextHash},
+        updated_at = now()
       where id = 1
     `;
-    return { hasAdminPin: Boolean(nextHash) };
+    return { adminUsername: data.newUsername.trim() };
   });
 
 const manualIncomeSchema = z.object({
-  pin: z.string().max(64).optional(),
+  username: z.string().max(80),
+  password: z.string().max(128),
   name: z.string().trim().min(1).max(80),
   amount: z.number().finite().min(1).max(250000),
   method: z.enum(["bank", "crypto", "exchange", "card"]),
@@ -371,8 +385,8 @@ export const addManualIncomeFn = createServerFn({ method: "POST" })
     const { getSql } = await import("@/lib/db");
     const { randomUUID } = await import("node:crypto");
     const sql = await getSql();
-    const auth = await verifyAdminAccess(sql, data.pin);
-    if (!auth.ok) throw new Error("Unauthorized: invalid Admin PIN");
+    const auth = await verifyAdminAccess(sql, data.username, data.password);
+    if (!auth.ok) throw new Error("Unauthorized: invalid admin credentials.");
 
     const id = randomUUID();
     const rounded = Math.round(data.amount * 100) / 100;
@@ -392,7 +406,8 @@ export const addManualIncomeFn = createServerFn({ method: "POST" })
   });
 
 const updateStatusSchema = z.object({
-  pin: z.string().max(64).optional(),
+  username: z.string().max(80),
+  password: z.string().max(128),
   id: z.string().min(1).max(80),
   status: z.enum(["pending", "confirmed", "rejected"]),
 });
@@ -402,8 +417,8 @@ export const updateDonationStatusFn = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<Pledge> => {
     const { getSql } = await import("@/lib/db");
     const sql = await getSql();
-    const auth = await verifyAdminAccess(sql, data.pin);
-    if (!auth.ok) throw new Error("Unauthorized: invalid Admin PIN");
+    const auth = await verifyAdminAccess(sql, data.username, data.password);
+    if (!auth.ok) throw new Error("Unauthorized: invalid admin credentials.");
 
     const rows = await sql<DonationRow>`
       update donations
@@ -416,7 +431,8 @@ export const updateDonationStatusFn = createServerFn({ method: "POST" })
   });
 
 const deleteSchema = z.object({
-  pin: z.string().max(64).optional(),
+  username: z.string().max(80),
+  password: z.string().max(128),
   id: z.string().min(1).max(80),
 });
 
@@ -425,8 +441,8 @@ export const deleteDonationFn = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<{ deletedId: string }> => {
     const { getSql } = await import("@/lib/db");
     const sql = await getSql();
-    const auth = await verifyAdminAccess(sql, data.pin);
-    if (!auth.ok) throw new Error("Unauthorized: invalid Admin PIN");
+    const auth = await verifyAdminAccess(sql, data.username, data.password);
+    if (!auth.ok) throw new Error("Unauthorized: invalid admin credentials.");
 
     await sql`delete from donations where id = ${data.id}`;
     return { deletedId: data.id };

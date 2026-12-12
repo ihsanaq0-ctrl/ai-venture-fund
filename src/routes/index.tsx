@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { Letter } from "@/components/lumen/letter";
 import { Stage } from "@/components/lumen/stage";
 import { FOUNDER } from "@/lib/fund";
@@ -27,9 +27,6 @@ function Home() {
           <a href="#systems" className="inline-flex min-h-11 items-center px-3 text-muted hover:text-fg">
             Systems
           </a>
-          <Link to="/admin" className="inline-flex min-h-11 items-center px-3 text-muted hover:text-fg">
-            Admin
-          </Link>
         </nav>
       </header>
       <Stage

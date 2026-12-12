@@ -8,9 +8,7 @@ import {
   Plus,
   RefreshCw,
   Search,
-  ShieldAlert,
   Trash2,
-  Unlock,
 } from "lucide-react";
 import { RailsForm } from "@/components/lumen/rails-form";
 import { cn } from "@/lib/cn";
@@ -36,18 +34,35 @@ import {
   getAdminDashboardData,
   saveCampaignSettingsFn,
   savePaymentRailsFn,
-  updateAdminPinFn,
+  updateAdminCredentialsFn,
   updateDonationStatusFn,
 } from "@/lib/fund-actions";
 
 export const Route = createFileRoute("/admin")({ component: AdminPage });
 
-const SESSION_PIN_KEY = "ihsan.admin.pin";
+const SESSION_AUTH_KEY = "ihsan.admin.auth";
+
+type AdminAuth = { username: string; password: string };
+
+function readSessionAuth(): AdminAuth | null {
+  try {
+    const raw = sessionStorage.getItem(SESSION_AUTH_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<AdminAuth>;
+    if (typeof parsed.username === "string" && typeof parsed.password === "string") {
+      return { username: parsed.username, password: parsed.password };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 function AdminPage() {
-  const [pin, setPin] = useState("");
-  const [pinInput, setPinInput] = useState("");
-  const [locked, setLocked] = useState(false);
+  const [auth, setAuth] = useState<AdminAuth | null>(null);
+  const [userInput, setUserInput] = useState("");
+  const [passInput, setPassInput] = useState("");
+  const [locked, setLocked] = useState(true);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState("");
 
@@ -71,30 +86,39 @@ function AdminPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [addingIncome, setAddingIncome] = useState(false);
 
-  // Settings form
+  // Settings & credentials form
   const [goalDraft, setGoalDraft] = useState(String(DEFAULT_CAMPAIGN.goalAmount));
   const [urgencyDraft, setUrgencyDraft] = useState(DEFAULT_CAMPAIGN.urgencyNote);
   const [settingsMsg, setSettingsMsg] = useState("");
-  const [newPin, setNewPin] = useState("");
-  const [pinMsg, setPinMsg] = useState("");
+  const [newUsername, setNewUsername] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [credMsg, setCredMsg] = useState("");
 
-  async function loadDashboard(activePin: string) {
+  async function loadDashboard(creds: AdminAuth | null) {
+    if (!creds) {
+      setLocked(true);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setAuthError("");
     try {
-      const res = await getAdminDashboardData({ data: { pin: activePin || undefined } });
+      const res = await getAdminDashboardData({ data: creds });
       if (res.locked) {
         setLocked(true);
+        setAuth(null);
         if (res.error) setAuthError(res.error);
-        sessionStorage.removeItem(SESSION_PIN_KEY);
+        sessionStorage.removeItem(SESSION_AUTH_KEY);
       } else {
         setLocked(false);
+        setAuth(creds);
+        setNewUsername(res.adminUsername);
         setRails(res.rails);
         setCampaign(res.campaign);
         setGoalDraft(String(res.campaign.goalAmount));
         setUrgencyDraft(res.campaign.urgencyNote);
         setPledges(res.donations);
-        if (activePin) sessionStorage.setItem(SESSION_PIN_KEY, activePin);
+        sessionStorage.setItem(SESSION_AUTH_KEY, JSON.stringify(creds));
       }
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : "Failed to load Admin dashboard.");
@@ -104,34 +128,37 @@ function AdminPage() {
   }
 
   useEffect(() => {
-    const saved = sessionStorage.getItem(SESSION_PIN_KEY) ?? "";
-    setPin(saved);
+    const saved = readSessionAuth();
     void loadDashboard(saved);
   }, []);
 
   async function handleUnlock(event: FormEvent) {
     event.preventDefault();
-    setPin(pinInput);
-    await loadDashboard(pinInput);
+    const creds = { username: userInput.trim(), password: passInput };
+    if (!creds.username || !creds.password) {
+      setAuthError("Enter both username and password.");
+      return;
+    }
+    await loadDashboard(creds);
   }
 
   function handleLock() {
-    sessionStorage.removeItem(SESSION_PIN_KEY);
-    setPin("");
-    setPinInput("");
+    sessionStorage.removeItem(SESSION_AUTH_KEY);
+    setAuth(null);
+    setPassInput("");
     setLocked(true);
   }
 
   async function addIncome(event: FormEvent) {
     event.preventDefault();
-    if (addingIncome) return;
+    if (!auth || addingIncome) return;
     const parsed = Number(amount);
     if (!Number.isFinite(parsed) || parsed <= 0 || donorName.trim().length < 1) return;
     setAddingIncome(true);
     try {
       const created = await addManualIncomeFn({
         data: {
-          pin: pin || undefined,
+          ...auth,
           name: donorName.trim(),
           amount: Math.round(parsed * 100) / 100,
           method,
@@ -152,10 +179,11 @@ function AdminPage() {
   }
 
   async function setStatus(id: string, status: PledgeStatus) {
+    if (!auth) return;
     setBusyId(id);
     try {
       const updated = await updateDonationStatusFn({
-        data: { pin: pin || undefined, id, status },
+        data: { ...auth, id, status },
       });
       setPledges((prev) => prev.map((item) => (item.id === id ? updated : item)));
     } finally {
@@ -164,9 +192,10 @@ function AdminPage() {
   }
 
   async function removePledge(id: string) {
+    if (!auth) return;
     setBusyId(id);
     try {
-      await deleteDonationFn({ data: { pin: pin || undefined, id } });
+      await deleteDonationFn({ data: { ...auth, id } });
       setPledges((prev) => prev.filter((item) => item.id !== id));
     } finally {
       setBusyId(null);
@@ -175,6 +204,7 @@ function AdminPage() {
 
   async function handleSaveSettings(event: FormEvent) {
     event.preventDefault();
+    if (!auth) return;
     setSettingsMsg("");
     const parsedGoal = Number(goalDraft);
     if (!Number.isFinite(parsedGoal) || parsedGoal < 100) {
@@ -183,7 +213,7 @@ function AdminPage() {
     }
     const updated = await saveCampaignSettingsFn({
       data: {
-        pin: pin || undefined,
+        ...auth,
         goalAmount: parsedGoal,
         urgencyNote: urgencyDraft.trim(),
       },
@@ -192,27 +222,34 @@ function AdminPage() {
     setSettingsMsg("Campaign goal and urgency banner updated.");
   }
 
-  async function handleUpdatePin(event: FormEvent) {
+  async function handleUpdateCredentials(event: FormEvent) {
     event.preventDefault();
-    setPinMsg("");
+    if (!auth) return;
+    setCredMsg("");
+    if (newUsername.trim().length < 3) {
+      setCredMsg("Username must be at least 3 characters.");
+      return;
+    }
+    if (newPassword.length < 6) {
+      setCredMsg("Password must be at least 6 characters.");
+      return;
+    }
     try {
-      const res = await updateAdminPinFn({
-        data: { currentPin: pin || undefined, newPin: newPin.trim() },
+      const res = await updateAdminCredentialsFn({
+        data: {
+          currentUsername: auth.username,
+          currentPassword: auth.password,
+          newUsername: newUsername.trim(),
+          newPassword,
+        },
       });
-      if (res.hasAdminPin) {
-        const nextPin = newPin.trim();
-        setPin(nextPin);
-        sessionStorage.setItem(SESSION_PIN_KEY, nextPin);
-        setPinMsg("Admin PIN is active. Your dashboard is now protected.");
-      } else {
-        setPin("");
-        sessionStorage.removeItem(SESSION_PIN_KEY);
-        setPinMsg("Admin PIN removed.");
-      }
-      setCampaign((c) => ({ ...c, hasAdminPin: res.hasAdminPin }));
-      setNewPin("");
+      const nextAuth = { username: res.adminUsername, password: newPassword };
+      setAuth(nextAuth);
+      sessionStorage.setItem(SESSION_AUTH_KEY, JSON.stringify(nextAuth));
+      setNewPassword("");
+      setCredMsg("Admin username and password updated.");
     } catch (err) {
-      setPinMsg(err instanceof Error ? err.message : "Could not update PIN.");
+      setCredMsg(err instanceof Error ? err.message : "Could not update credentials.");
     }
   }
 
@@ -259,44 +296,53 @@ function AdminPage() {
     );
   }
 
-  if (locked) {
+  if (locked || !auth) {
     return (
       <main className="grid min-h-svh place-items-center bg-bg px-5 text-fg">
-        <form
-          onSubmit={handleUnlock}
-          className="glass w-full max-w-sm rounded-panel p-6 md:p-8"
-        >
+        <form onSubmit={handleUnlock} className="glass w-full max-w-sm rounded-panel p-6 md:p-8">
           <div className="flex items-center gap-3">
             <div className="grid size-10 place-items-center rounded-full bg-primary/15 text-primary">
               <Lock className="size-5" />
             </div>
             <div>
               <p className="text-xs tracking-widest text-primary uppercase">Protected</p>
-              <h1 className="font-serif text-2xl text-fg">Admin Unlock</h1>
+              <h1 className="font-serif text-2xl text-fg">Admin Sign In</h1>
             </div>
           </div>
           <p className="mt-4 text-sm leading-relaxed text-muted">
-            Enter your Admin PIN to manage payment accounts, verify transfers, and track startup income.
+            Sign in with your admin username and password to manage payment accounts and startup income.
           </p>
-          <input
-            type="password"
-            value={pinInput}
-            onChange={(e) => setPinInput(e.target.value)}
-            placeholder="Enter Admin PIN"
-            autoFocus
-            className="mt-5 min-h-11 w-full rounded-full border border-line bg-bg px-4 text-sm text-fg placeholder:text-muted"
-          />
+          <label className="mt-5 block">
+            <span className="mb-1.5 block text-xs text-muted">Username</span>
+            <input
+              type="text"
+              value={userInput}
+              onChange={(e) => setUserInput(e.target.value)}
+              placeholder="Admin username"
+              autoComplete="username"
+              autoFocus
+              className="min-h-11 w-full rounded-full border border-line bg-bg px-4 text-sm text-fg placeholder:text-muted"
+            />
+          </label>
+          <label className="mt-4 block">
+            <span className="mb-1.5 block text-xs text-muted">Password</span>
+            <input
+              type="password"
+              value={passInput}
+              onChange={(e) => setPassInput(e.target.value)}
+              placeholder="Admin password"
+              autoComplete="current-password"
+              className="min-h-11 w-full rounded-full border border-line bg-bg px-4 text-sm text-fg placeholder:text-muted"
+            />
+          </label>
           {authError ? <p className="mt-3 text-sm text-primary">{authError}</p> : null}
           <button
             type="submit"
             className="press mt-5 min-h-11 w-full rounded-full bg-primary text-sm font-medium text-primary-fg"
           >
-            Unlock Dashboard
+            Sign In
           </button>
-          <Link
-            to="/"
-            className="mt-4 block text-center text-xs text-muted hover:text-fg"
-          >
+          <Link to="/" className="mt-4 block text-center text-xs text-muted hover:text-fg">
             ← Back to public page
           </Link>
         </form>
@@ -318,22 +364,20 @@ function AdminPage() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => void loadDashboard(pin)}
+            onClick={() => void loadDashboard(auth)}
             className="press inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-muted hover:text-fg"
           >
             <RefreshCw className="size-3.5" />
             Refresh
           </button>
-          {campaign.hasAdminPin ? (
-            <button
-              type="button"
-              onClick={handleLock}
-              className="press inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-muted hover:text-fg"
-            >
-              <Lock className="size-3.5" />
-              Lock
-            </button>
-          ) : null}
+          <button
+            type="button"
+            onClick={handleLock}
+            className="press inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-muted hover:text-fg"
+          >
+            <Lock className="size-3.5" />
+            Lock
+          </button>
           <Link to="/" className="inline-flex min-h-10 items-center px-3 text-sm text-primary hover:underline">
             Public page
           </Link>
@@ -341,22 +385,6 @@ function AdminPage() {
       </header>
 
       <div className="mx-auto max-w-5xl px-5 py-10 md:py-12">
-        {!campaign.hasAdminPin ? (
-          <div className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/40 bg-primary/10 px-4 py-3 text-xs text-fg">
-            <span className="flex items-center gap-2">
-              <ShieldAlert className="size-4 shrink-0 text-primary" />
-              Admin PIN is not set yet. Anyone with the `/admin` URL can view or edit accounts until you set one.
-            </span>
-            <button
-              type="button"
-              onClick={() => setTab("settings")}
-              className="font-medium text-primary underline"
-            >
-              Set PIN now →
-            </button>
-          </div>
-        ) : null}
-
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-medium tracking-widest text-primary uppercase">
@@ -664,7 +692,7 @@ function AdminPage() {
               rails={rails}
               onSave={async (next) => {
                 const saved = await savePaymentRailsFn({
-                  data: { pin: pin || undefined, rails: next },
+                  data: { ...auth, rails: next },
                 });
                 setRails(saved);
               }}
@@ -709,40 +737,42 @@ function AdminPage() {
             </form>
 
             <form
-              onSubmit={handleUpdatePin}
+              onSubmit={handleUpdateCredentials}
               className="rounded-panel border border-line p-5 md:p-6"
             >
               <div className="flex items-center gap-2">
-                {campaign.hasAdminPin ? (
-                  <Lock className="size-4 text-primary" />
-                ) : (
-                  <Unlock className="size-4 text-muted" />
-                )}
-                <h2 className="font-serif text-2xl text-fg">Admin Security PIN</h2>
+                <Lock className="size-4 text-primary" />
+                <h2 className="font-serif text-2xl text-fg">Admin Login Credentials</h2>
               </div>
               <p className="mt-1 text-xs leading-relaxed text-muted">
-                {campaign.hasAdminPin
-                  ? "A PIN is currently active. Enter a new PIN to change it, or leave empty and save to remove the lock."
-                  : "Set a secret PIN so only you can edit Bank/Crypto/Exchange accounts or confirm incoming donations."}
+                Change the username and password required to access `/admin`.
               </p>
               <label className="mt-5 block">
-                <span className="mb-2 block text-xs text-muted">
-                  {campaign.hasAdminPin ? "New PIN (leave blank to remove)" : "Create Admin PIN"}
-                </span>
+                <span className="mb-2 block text-xs text-muted">New Username</span>
                 <input
-                  type="password"
-                  value={newPin}
-                  onChange={(e) => setNewPin(e.target.value)}
-                  placeholder="e.g. 6+ characters"
+                  type="text"
+                  value={newUsername}
+                  onChange={(e) => setNewUsername(e.target.value)}
+                  placeholder="ihsan_admin"
                   className="min-h-11 w-full rounded-full border border-line bg-bg px-4 text-sm text-fg placeholder:text-muted"
                 />
               </label>
-              {pinMsg ? <p className="mt-3 text-xs text-primary">{pinMsg}</p> : null}
+              <label className="mt-4 block">
+                <span className="mb-2 block text-xs text-muted">New Password (min 6 chars)</span>
+                <input
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Enter new password"
+                  className="min-h-11 w-full rounded-full border border-line bg-bg px-4 text-sm text-fg placeholder:text-muted"
+                />
+              </label>
+              {credMsg ? <p className="mt-3 text-xs text-primary">{credMsg}</p> : null}
               <button
                 type="submit"
                 className="press mt-5 min-h-11 rounded-full border border-line px-6 text-sm font-medium text-fg hover:border-primary hover:text-primary"
               >
-                {campaign.hasAdminPin ? "Update / Remove PIN" : "Enable Admin PIN"}
+                Update Credentials
               </button>
             </form>
           </div>
