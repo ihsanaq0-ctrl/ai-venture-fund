@@ -25,11 +25,13 @@ type RailsRow = {
   routing: string;
   account: string;
   iban: string;
+  raast: string;
   btc: string;
   eth: string;
   sol: string;
   usdt: string;
   usdt_trc20: string;
+  usdt_bep20: string;
   binance: string;
   bitget: string;
   okx: string;
@@ -48,9 +50,8 @@ type DonationRow = {
   created_at: string | Date;
 };
 
-const COIN_IDS = new Set<CoinId>(["btc", "eth", "sol", "usdt", "usdtTrc20"]);
+const COIN_IDS = new Set<CoinId>(["btc", "eth", "usdtTrc20", "usdtBep20", "usdt", "sol"]);
 const EXCHANGE_IDS = new Set<ExchangeId>(["binance", "bitget", "okx", "bybit"]);
-const METHOD_IDS = new Set<MethodId>(["bank", "crypto", "exchange", "card"]);
 const STATUS_IDS = new Set<PledgeStatus>(["pending", "confirmed", "rejected"]);
 
 function mapRails(row?: RailsRow): Rails {
@@ -61,11 +62,13 @@ function mapRails(row?: RailsRow): Rails {
     routing: row.routing ?? "",
     account: row.account ?? "",
     iban: row.iban ?? "",
+    raast: row.raast ?? "",
     btc: row.btc ?? "",
     eth: row.eth ?? "",
     sol: row.sol ?? "",
     usdt: row.usdt ?? "",
     usdtTrc20: row.usdt_trc20 ?? "",
+    usdtBep20: row.usdt_bep20 ?? "",
     binance: row.binance ?? "",
     bitget: row.bitget ?? "",
     okx: row.okx ?? "",
@@ -83,16 +86,26 @@ function mapCampaign(row?: CampaignRow): CampaignSettings {
 }
 
 function mapDonation(row: DonationRow): Pledge {
-  const method = METHOD_IDS.has(row.method as MethodId) ? (row.method as MethodId) : "card";
+  let method: MethodId = "bank";
+  if (row.method === "crypto") method = "crypto";
+  else if (row.method === "binance") method = "binance";
+  else if (row.method === "bitget") method = "bitget";
+  else if (row.method === "exchange") {
+    method = row.asset === "binance" ? "binance" : "bitget";
+  }
+
   const status = STATUS_IDS.has(row.status as PledgeStatus) ? (row.status as PledgeStatus) : "pending";
   const coin =
     method === "crypto" && row.asset && COIN_IDS.has(row.asset as CoinId)
       ? (row.asset as CoinId)
       : undefined;
   const exchange =
-    method === "exchange" && row.asset && EXCHANGE_IDS.has(row.asset as ExchangeId)
-      ? (row.asset as ExchangeId)
-      : undefined;
+    method === "binance"
+      ? "binance"
+      : method === "bitget" && row.asset && EXCHANGE_IDS.has(row.asset as ExchangeId)
+        ? (row.asset as ExchangeId)
+        : undefined;
+
   return {
     id: row.id,
     name: row.donor_name,
@@ -139,14 +152,15 @@ async function verifyAdminAccess(
   return { ok: true, adminUsername: storedUser };
 }
 
-export const getPublicFundData = createServerFn({ method: "GET" }).handler(
+// POST avoids CDN/browser GET caching so visitors always see newly saved Admin accounts.
+export const getPublicFundData = createServerFn({ method: "POST" }).handler(
   async (): Promise<PublicFundData> => {
     const { getSql } = await import("@/lib/db");
     const sql = await getSql();
 
     const [campaignRows, railsRows, sumRows, noteRows] = await Promise.all([
       sql<CampaignRow>`select goal_amount, urgency_note, admin_pin_hash from campaign_settings where id = 1`,
-      sql<RailsRow>`select bank_holder, bank_name, routing, account, iban, btc, eth, sol, usdt, usdt_trc20, binance, bitget, okx, bybit from payment_rails where id = 1`,
+      sql<RailsRow>`select bank_holder, bank_name, routing, account, iban, raast, btc, eth, sol, usdt, usdt_trc20, usdt_bep20, binance, bitget, okx, bybit from payment_rails where id = 1`,
       sql<{ confirmed_total: string | number; pending_total: string | number; supporter_count: number }>`
         select
           coalesce(sum(case when status = 'confirmed' then amount else 0 end), 0) as confirmed_total,
@@ -177,8 +191,8 @@ export const getPublicFundData = createServerFn({ method: "GET" }).handler(
 const contributionSchema = z.object({
   name: z.string().trim().min(2).max(80),
   amount: z.number().finite().min(1).max(250000),
-  method: z.enum(["bank", "crypto", "exchange", "card"]),
-  coin: z.enum(["btc", "eth", "sol", "usdt", "usdtTrc20"]).optional(),
+  method: z.enum(["bank", "crypto", "binance", "bitget"]),
+  coin: z.enum(["btc", "eth", "usdtTrc20", "usdtBep20", "usdt", "sol"]).optional(),
   exchange: z.enum(["binance", "bitget", "okx", "bybit"]).optional(),
   txRef: z.string().trim().max(120).optional().default(""),
   note: z.string().trim().max(280).optional().default(""),
@@ -196,9 +210,11 @@ export const submitContribution = createServerFn({ method: "POST" })
     const asset =
       data.method === "crypto"
         ? (data.coin ?? null)
-        : data.method === "exchange"
-          ? (data.exchange ?? null)
-          : null;
+        : data.method === "binance"
+          ? "binance"
+          : data.method === "bitget"
+            ? (data.exchange ?? "bitget")
+            : null;
 
     const rows = await sql<DonationRow>`
       insert into donations (id, donor_name, amount, method, asset, tx_ref, note, status)
@@ -239,7 +255,7 @@ export const getAdminDashboardData = createServerFn({ method: "POST" })
 
     const [campaignRows, railsRows, donationRows] = await Promise.all([
       sql<CampaignRow>`select goal_amount, urgency_note, admin_pin_hash from campaign_settings where id = 1`,
-      sql<RailsRow>`select bank_holder, bank_name, routing, account, iban, btc, eth, sol, usdt, usdt_trc20, binance, bitget, okx, bybit from payment_rails where id = 1`,
+      sql<RailsRow>`select bank_holder, bank_name, routing, account, iban, raast, btc, eth, sol, usdt, usdt_trc20, usdt_bep20, binance, bitget, okx, bybit from payment_rails where id = 1`,
       sql<DonationRow>`
         select id, donor_name, amount, method, asset, tx_ref, note, status, created_at
         from donations
@@ -266,11 +282,13 @@ const railsSchema = z.object({
     routing: z.string().max(180),
     account: z.string().max(180),
     iban: z.string().max(180),
+    raast: z.string().max(180),
     btc: z.string().max(180),
     eth: z.string().max(180),
     sol: z.string().max(180),
     usdt: z.string().max(180),
     usdtTrc20: z.string().max(180),
+    usdtBep20: z.string().max(180),
     binance: z.string().max(180),
     bitget: z.string().max(180),
     okx: z.string().max(180),
@@ -288,25 +306,49 @@ export const savePaymentRailsFn = createServerFn({ method: "POST" })
 
     const r = data.rails;
     const rows = await sql<RailsRow>`
-      update payment_rails
-      set
-        bank_holder = ${r.bankHolder.trim()},
-        bank_name = ${r.bankName.trim()},
-        routing = ${r.routing.trim()},
-        account = ${r.account.trim()},
-        iban = ${r.iban.trim()},
-        btc = ${r.btc.trim()},
-        eth = ${r.eth.trim()},
-        sol = ${r.sol.trim()},
-        usdt = ${r.usdt.trim()},
-        usdt_trc20 = ${r.usdtTrc20.trim()},
-        binance = ${r.binance.trim()},
-        bitget = ${r.bitget.trim()},
-        okx = ${r.okx.trim()},
-        bybit = ${r.bybit.trim()},
+      insert into payment_rails (
+        id, bank_holder, bank_name, routing, account, iban, raast,
+        btc, eth, sol, usdt, usdt_trc20, usdt_bep20, binance, bitget, okx, bybit, updated_at
+      )
+      values (
+        1,
+        ${r.bankHolder.trim()},
+        ${r.bankName.trim()},
+        ${r.routing.trim()},
+        ${r.account.trim()},
+        ${r.iban.trim()},
+        ${r.raast.trim()},
+        ${r.btc.trim()},
+        ${r.eth.trim()},
+        ${r.sol.trim()},
+        ${r.usdt.trim()},
+        ${r.usdtTrc20.trim()},
+        ${r.usdtBep20.trim()},
+        ${r.binance.trim()},
+        ${r.bitget.trim()},
+        ${r.okx.trim()},
+        ${r.bybit.trim()},
+        now()
+      )
+      on conflict (id) do update set
+        bank_holder = excluded.bank_holder,
+        bank_name = excluded.bank_name,
+        routing = excluded.routing,
+        account = excluded.account,
+        iban = excluded.iban,
+        raast = excluded.raast,
+        btc = excluded.btc,
+        eth = excluded.eth,
+        sol = excluded.sol,
+        usdt = excluded.usdt,
+        usdt_trc20 = excluded.usdt_trc20,
+        usdt_bep20 = excluded.usdt_bep20,
+        binance = excluded.binance,
+        bitget = excluded.bitget,
+        okx = excluded.okx,
+        bybit = excluded.bybit,
         updated_at = now()
-      where id = 1
-      returning bank_holder, bank_name, routing, account, iban, btc, eth, sol, usdt, usdt_trc20, binance, bitget, okx, bybit
+      returning bank_holder, bank_name, routing, account, iban, raast, btc, eth, sol, usdt, usdt_trc20, usdt_bep20, binance, bitget, okx, bybit
     `;
     return mapRails(rows[0]);
   });
@@ -326,13 +368,14 @@ export const saveCampaignSettingsFn = createServerFn({ method: "POST" })
     const auth = await verifyAdminAccess(sql, data.username, data.password);
     if (!auth.ok) throw new Error("Unauthorized: invalid admin credentials.");
 
+    const goal = Math.round(data.goalAmount * 100) / 100;
     const rows = await sql<CampaignRow>`
-      update campaign_settings
-      set
-        goal_amount = ${Math.round(data.goalAmount * 100) / 100},
-        urgency_note = ${data.urgencyNote},
+      insert into campaign_settings (id, goal_amount, urgency_note, updated_at)
+      values (1, ${goal}, ${data.urgencyNote}, now())
+      on conflict (id) do update set
+        goal_amount = excluded.goal_amount,
+        urgency_note = excluded.urgency_note,
         updated_at = now()
-      where id = 1
       returning goal_amount, urgency_note, admin_pin_hash
     `;
     return mapCampaign(rows[0]);
@@ -372,8 +415,8 @@ const manualIncomeSchema = z.object({
   password: z.string().max(128),
   name: z.string().trim().min(1).max(80),
   amount: z.number().finite().min(1).max(250000),
-  method: z.enum(["bank", "crypto", "exchange", "card"]),
-  coin: z.enum(["btc", "eth", "sol", "usdt", "usdtTrc20"]).optional(),
+  method: z.enum(["bank", "crypto", "binance", "bitget"]),
+  coin: z.enum(["btc", "eth", "usdtTrc20", "usdtBep20", "usdt", "sol"]).optional(),
   exchange: z.enum(["binance", "bitget", "okx", "bybit"]).optional(),
   txRef: z.string().trim().max(120).optional().default(""),
   note: z.string().trim().max(280).optional().default(""),
@@ -393,9 +436,11 @@ export const addManualIncomeFn = createServerFn({ method: "POST" })
     const asset =
       data.method === "crypto"
         ? (data.coin ?? null)
-        : data.method === "exchange"
-          ? (data.exchange ?? null)
-          : null;
+        : data.method === "binance"
+          ? "binance"
+          : data.method === "bitget"
+            ? (data.exchange ?? "bitget")
+            : null;
 
     const rows = await sql<DonationRow>`
       insert into donations (id, donor_name, amount, method, asset, tx_ref, note, status)

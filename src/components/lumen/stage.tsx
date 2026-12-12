@@ -1,14 +1,26 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type RefObject } from "react";
-import { ArrowLeftRight, Bitcoin, Coins, CreditCard, Landmark, X } from "lucide-react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { AlertTriangle, Bitcoin, Coins, Landmark, Wallet, X } from "lucide-react";
+import QRCode from "qrcode";
 import { cn } from "@/lib/cn";
 import {
   AMOUNTS,
+  BITGET_EXCHANGES,
   COINS,
-  EXCHANGES,
   METHODS,
+  isBankConfigured,
   money,
   railForCoin,
   railForExchange,
+  type BitgetPanelExchangeId,
   type CoinId,
   type ExchangeId,
   type MethodId,
@@ -185,7 +197,7 @@ export function Stage({
       </div>
 
       <p className="sr-only" aria-live="polite">
-        {open ? "Payment options are open. Choose bank, crypto, exchanges, or pledge." : ""}
+        {open ? "Payment options are open. Choose bank, crypto, Binance, or Bitget." : ""}
       </p>
 
       {method ? (
@@ -196,7 +208,7 @@ export function Stage({
             aria-label="Close payment details"
             onClick={() => setMethod(null)}
           />
-          <div className="panel-in glass relative z-10 max-h-[78svh] w-full max-w-md overflow-y-auto rounded-panel p-5 md:p-6">
+          <div className="panel-in glass relative z-10 max-h-[82svh] w-full max-w-md overflow-y-auto rounded-panel p-5 md:p-6">
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-line md:hidden" />
             <Checkout
               key={method}
@@ -210,6 +222,17 @@ export function Stage({
         </div>
       ) : null}
     </section>
+  );
+}
+
+function BinanceMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
+      <path
+        fill="currentColor"
+        d="M12 2.5 7.4 7.1l1.7 1.7L12 5.9l2.9 2.9 1.7-1.7L12 2.5Zm-7.8 7.8L2.5 12l1.7 1.7L5.9 12l-1.7-1.7Zm15.6 0L18.1 12l1.7 1.7 1.7-1.7-1.7-1.7ZM12 9.2 9.2 12 12 14.8 14.8 12 12 9.2Zm-2.9 6L7.4 16.9 12 21.5l4.6-4.6-1.7-1.7L12 18.1l-2.9-2.9Z"
+      />
+    </svg>
   );
 }
 
@@ -238,19 +261,61 @@ function UsdtMark() {
 }
 
 const ICONS: Record<MethodId, () => ReactNode> = {
-  card: () => <CreditCard className="size-5" strokeWidth={1.75} aria-hidden />,
-  exchange: () => <ArrowLeftRight className="size-5" strokeWidth={1.75} aria-hidden />,
   bank: () => <Landmark className="size-5" strokeWidth={1.75} aria-hidden />,
   crypto: () => <Coins className="size-5" strokeWidth={1.75} aria-hidden />,
+  binance: BinanceMark,
+  bitget: () => <Wallet className="size-5" strokeWidth={1.75} aria-hidden />,
 };
 
 const COIN_MARK: Record<CoinId, () => ReactNode> = {
   btc: () => <Bitcoin className="size-5" strokeWidth={1.75} aria-hidden />,
   eth: DiamondMark,
-  sol: SolMark,
-  usdt: UsdtMark,
   usdtTrc20: UsdtMark,
+  usdtBep20: UsdtMark,
+  usdt: UsdtMark,
+  sol: SolMark,
 };
+
+function QrBox({ value, caption }: { value: string; caption: string }) {
+  const [svg, setSvg] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    QRCode.toString(value, {
+      type: "svg",
+      margin: 1,
+      width: 148,
+      color: { dark: "#0c0d11", light: "#f3eee6" },
+    })
+      .then((out) => {
+        if (active) setSvg(out);
+      })
+      .catch(() => {
+        if (active) setSvg("");
+      });
+    return () => {
+      active = false;
+    };
+  }, [value]);
+
+  if (!svg) return null;
+  return (
+    <div className="mt-3 flex flex-col items-center rounded-2xl bg-[#f3eee6] p-3 text-[#0c0d11]">
+      <div className="size-[148px]" dangerouslySetInnerHTML={{ __html: svg }} />
+      <p className="mt-1.5 text-[11px] font-medium">{caption}</p>
+    </div>
+  );
+}
+
+function defaultCoinForRails(rails: Rails): CoinId {
+  const order: CoinId[] = ["usdtTrc20", "usdtBep20", "btc", "eth", "usdt", "sol"];
+  return order.find((id) => Boolean(railForCoin(rails, id))) ?? "usdtTrc20";
+}
+
+function defaultBitgetForRails(rails: Rails): BitgetPanelExchangeId {
+  const order: BitgetPanelExchangeId[] = ["bitget", "okx", "bybit"];
+  return order.find((id) => Boolean(railForExchange(rails, id))) ?? "bitget";
+}
 
 function Checkout({
   method,
@@ -269,8 +334,10 @@ function Checkout({
   const [preset, setPreset] = useState<number>(250);
   const [customOn, setCustomOn] = useState(false);
   const [custom, setCustom] = useState("");
-  const [coin, setCoin] = useState<CoinId>("usdtTrc20");
-  const [exchange, setExchange] = useState<ExchangeId>("binance");
+  const [coin, setCoin] = useState<CoinId>(() => defaultCoinForRails(rails));
+  const [bitgetExchange, setBitgetExchange] = useState<BitgetPanelExchangeId>(() =>
+    defaultBitgetForRails(rails),
+  );
   const [name, setName] = useState("");
   const [txRef, setTxRef] = useState("");
   const [note, setNote] = useState("");
@@ -312,7 +379,12 @@ function Checkout({
         amount: Math.round(chosen * 100) / 100,
         method,
         coin: method === "crypto" ? coin : undefined,
-        exchange: method === "exchange" ? exchange : undefined,
+        exchange:
+          method === "binance"
+            ? "binance"
+            : method === "bitget"
+              ? bitgetExchange
+              : undefined,
         txRef: txRef.trim(),
         note: note.trim(),
       });
@@ -329,16 +401,14 @@ function Checkout({
     return (
       <div>
         <p className="text-xs font-medium tracking-widest text-muted uppercase">
-          {done.method === "card" ? "Commitment recorded" : "Submitted for verification"}
+          Submitted for verification
         </p>
         <p className="mt-3 font-serif text-5xl text-fg">{money(done.amount)}</p>
         <h2 ref={headingRef} tabIndex={-1} className="mt-4 font-serif text-3xl text-fg outline-none">
           Thank you, {first}.
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-muted">
-          {done.method === "card"
-            ? "Your startup backing commitment is saved to Ihsan’s dashboard. Reach out anytime to finalize transfer."
-            : "Your transfer notice is saved to Ihsan’s Admin dashboard for confirmation against the account you used."}
+          Your transfer notice is saved to Ihsan’s Admin dashboard for confirmation against the account you used.
         </p>
         <button type="button" className="press mt-6 min-h-11 w-full rounded-full bg-primary text-sm font-medium text-primary-fg" onClick={onClose}>
           Close
@@ -347,9 +417,12 @@ function Checkout({
     );
   }
 
-  const exchangeId = railForExchange(rails, exchange);
+  const activeCoin = COINS.find((item) => item.id === coin) ?? COINS[0];
   const address = railForCoin(rails, coin);
-  const bankReady = Boolean(rails.bankHolder && rails.account);
+  const binanceId = railForExchange(rails, "binance");
+  const bitgetMeta = BITGET_EXCHANGES.find((item) => item.id === bitgetExchange) ?? BITGET_EXCHANGES[0];
+  const bitgetId = railForExchange(rails, bitgetExchange);
+  const bankReady = isBankConfigured(rails);
 
   return (
     <form onSubmit={record}>
@@ -417,79 +490,111 @@ function Checkout({
 
       {method === "crypto" ? (
         <div className="mt-5">
-          <p className="text-sm text-muted">Network</p>
-          <div className="mt-3 grid grid-cols-5 gap-1.5">
+          <p className="text-sm text-muted">Select Coin &amp; Network</p>
+          <div className="mt-3 grid grid-cols-3 gap-2">
             {COINS.map((item) => {
               const Mark = COIN_MARK[item.id];
               const selected = coin === item.id;
+              const configured = Boolean(railForCoin(rails, item.id));
               return (
                 <button
                   key={item.id}
                   type="button"
                   aria-pressed={selected}
                   className={cn(
-                    "press flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl text-[11px]",
+                    "press flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl px-2 text-[11px]",
                     selected ? "bg-primary text-primary-fg" : "border border-line text-fg",
+                    !configured && !selected ? "opacity-55" : "",
                   )}
                   onClick={() => setCoin(item.id)}
                 >
                   <Mark />
-                  {item.short}
+                  <span className="font-medium">{item.short}</span>
                 </button>
               );
             })}
           </div>
-          <p className="mt-3 text-xs text-muted">{COINS.find((item) => item.id === coin)?.network}</p>
+          <div className="mt-3 flex items-start gap-2 rounded-2xl border border-primary/30 bg-primary/5 px-3 py-2.5 text-xs text-fg/90">
+            <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-primary" />
+            <div>
+              <p className="font-medium text-primary">{activeCoin.network}</p>
+              <p className="mt-0.5 text-muted">{activeCoin.warning}</p>
+            </div>
+          </div>
           {address ? (
             <div className="mt-3 rounded-2xl border border-line px-4 py-3">
-              <p className="text-xs text-muted">Send any amount, then copy the wallet address</p>
-              <p className="mt-2 text-sm break-all text-fg">{address}</p>
-              <button type="button" className="press mt-3 min-h-11 text-sm text-primary" onClick={() => copy(address, "addr")}>
-                {copied === "addr" ? "Copied" : "Copy address"}
+              <QrBox value={address} caption={`Scan to send ${activeCoin.label}`} />
+              <p className="mt-3 text-xs text-muted">Deposit Address ({activeCoin.network})</p>
+              <p className="mt-1 text-sm break-all text-fg">{address}</p>
+              <button type="button" className="press mt-2 min-h-11 text-sm font-medium text-primary" onClick={() => copy(address, "addr")}>
+                {copied === "addr" ? "Copied ✓" : "Copy address"}
               </button>
             </div>
           ) : (
             <p className="mt-3 rounded-2xl border border-line px-4 py-4 text-sm leading-relaxed text-muted">
-              This wallet isn’t published yet. Add it in the Admin panel.
+              This {activeCoin.label} address isn’t published yet. Add it in `/admin` → Payment Accounts.
             </p>
           )}
         </div>
       ) : null}
 
-      {method === "exchange" ? (
+      {method === "binance" ? (
+        <div className="mt-5">
+          {binanceId ? (
+            <div className="rounded-2xl border border-line px-4 py-3">
+              <QrBox value={binanceId} caption="Binance Pay / UID" />
+              <p className="mt-3 text-xs text-muted">Binance Pay ID / UID (Zero-fee internal transfer)</p>
+              <p className="mt-1 text-sm break-all text-fg">{binanceId}</p>
+              <button type="button" className="press mt-2 min-h-11 text-sm font-medium text-primary" onClick={() => copy(binanceId, "binance")}>
+                {copied === "binance" ? "Copied ✓" : "Copy Binance ID"}
+              </button>
+              <p className="mt-1 border-t border-line pt-2 text-[11px] leading-relaxed text-muted">
+                Using Binance P2P (Easypaisa / Meezan / Raast)? Send via the Bank tab or transfer USDT internally via Binance Pay.
+              </p>
+            </div>
+          ) : (
+            <p className="rounded-2xl border border-line px-4 py-4 text-sm leading-relaxed text-muted">
+              Binance Pay ID / UID isn’t published yet. Add it in `/admin` → Payment Accounts.
+            </p>
+          )}
+        </div>
+      ) : null}
+
+      {method === "bitget" ? (
         <div className="mt-5">
           <p className="text-sm text-muted">Exchange</p>
-          <div className="mt-3 grid grid-cols-4 gap-2">
-            {EXCHANGES.map((item) => {
-              const selected = exchange === item.id;
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {BITGET_EXCHANGES.map((item) => {
+              const selected = bitgetExchange === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
                   aria-pressed={selected}
                   className={cn(
-                    "press flex min-h-12 flex-col items-center justify-center rounded-2xl text-xs font-medium",
+                    "press flex min-h-11 items-center justify-center rounded-2xl text-xs font-medium",
                     selected ? "bg-primary text-primary-fg" : "border border-line text-fg",
                   )}
-                  onClick={() => setExchange(item.id)}
+                  onClick={() => setBitgetExchange(item.id)}
                 >
                   {item.label}
                 </button>
               );
             })}
           </div>
-          <p className="mt-3 text-xs text-muted">{EXCHANGES.find((item) => item.id === exchange)?.hint}</p>
-          {exchangeId ? (
+          <p className="mt-3 text-xs text-muted">{bitgetMeta.hint}</p>
+          {bitgetId ? (
             <div className="mt-3 rounded-2xl border border-line px-4 py-3">
-              <p className="text-xs text-muted">Send via {EXCHANGES.find((item) => item.id === exchange)?.label} Pay / UID</p>
-              <p className="mt-2 text-sm break-all text-fg">{exchangeId}</p>
-              <button type="button" className="press mt-3 min-h-11 text-sm text-primary" onClick={() => copy(exchangeId, "exch")}>
-                {copied === "exch" ? "Copied" : "Copy ID"}
+              <QrBox value={bitgetId} caption={`${bitgetMeta.label} UID / Pay`} />
+              <p className="mt-3 text-xs text-muted">Send via {bitgetMeta.label} Pay / UID</p>
+              <p className="mt-1 text-sm break-all text-fg">{bitgetId}</p>
+              <button type="button" className="press mt-2 min-h-11 text-sm font-medium text-primary" onClick={() => copy(bitgetId, "exch")}>
+                {copied === "exch" ? "Copied ✓" : `Copy ${bitgetMeta.label} ID`}
               </button>
             </div>
           ) : (
             <p className="mt-3 rounded-2xl border border-line px-4 py-4 text-sm leading-relaxed text-muted">
-              This exchange ID isn’t published yet. Add it in the Admin panel.
+              This {bitgetMeta.label} ID isn’t published yet. Add it in `/admin` → Payment Accounts.
             </p>
           )}
         </div>
@@ -499,15 +604,16 @@ function Checkout({
         <div className="mt-5">
           {bankReady ? (
             <div className="rounded-2xl border border-line px-4">
-              <Detail label="Name" value={rails.bankHolder} copied={copied} onCopy={copy} />
-              <Detail label="Bank" value={rails.bankName} copied={copied} onCopy={copy} />
-              <Detail label="Routing" value={rails.routing} copied={copied} onCopy={copy} />
-              <Detail label="Account" value={rails.account} copied={copied} onCopy={copy} />
-              {rails.iban ? <Detail label="IBAN" value={rails.iban} copied={copied} onCopy={copy} /> : null}
+              <Detail label="Account Name" value={rails.bankHolder} copied={copied} onCopy={copy} />
+              <Detail label="Bank Name" value={rails.bankName} copied={copied} onCopy={copy} />
+              <Detail label="Account Number" value={rails.account} copied={copied} onCopy={copy} />
+              <Detail label="IBAN" value={rails.iban} copied={copied} onCopy={copy} />
+              <Detail label="Routing / SWIFT" value={rails.routing} copied={copied} onCopy={copy} />
+              <Detail label="Raast / Mobile Wallet" value={rails.raast} copied={copied} onCopy={copy} />
             </div>
           ) : (
             <p className="rounded-2xl border border-line px-4 py-4 text-sm leading-relaxed text-muted">
-              Bank details aren’t published yet. Add them in the Admin panel.
+              Bank details aren’t published yet. Add them in `/admin` → Payment Accounts.
             </p>
           )}
         </div>
@@ -524,18 +630,16 @@ function Checkout({
           className="mt-2 min-h-11 w-full rounded-full border border-line bg-bg px-4 text-fg placeholder:text-muted"
         />
       </label>
-      {method !== "card" ? (
-        <label className="mt-4 block">
-          <span className="text-sm text-muted">Transaction ID / Hash / Bank Reference (optional)</span>
-          <input
-            value={txRef}
-            onChange={(event) => setTxRef(event.target.value)}
-            maxLength={120}
-            placeholder="TXID, Binance Order ID, or Bank Ref #"
-            className="mt-2 min-h-11 w-full rounded-full border border-line bg-bg px-4 text-sm text-fg placeholder:text-muted"
-          />
-        </label>
-      ) : null}
+      <label className="mt-4 block">
+        <span className="text-sm text-muted">Transaction ID / Hash / Bank Reference (optional)</span>
+        <input
+          value={txRef}
+          onChange={(event) => setTxRef(event.target.value)}
+          maxLength={120}
+          placeholder="TXID, Binance Order ID, or Bank Ref #"
+          className="mt-2 min-h-11 w-full rounded-full border border-line bg-bg px-4 text-sm text-fg placeholder:text-muted"
+        />
+      </label>
       <label className="mt-4 block">
         <span className="text-sm text-muted">A note for Ihsan, if you want</span>
         <textarea
@@ -555,16 +659,10 @@ function Checkout({
         disabled={submitting}
         className="press mt-5 min-h-12 w-full rounded-full bg-primary text-sm font-medium text-primary-fg disabled:opacity-60"
       >
-        {submitting
-          ? "Recording…"
-          : method === "card"
-            ? `Pledge ${validAmount ? money(chosen) : ""}`.trim()
-            : `I sent ${validAmount ? money(chosen) : "this"}`}
+        {submitting ? "Recording…" : `I sent ${validAmount ? money(chosen) : "this"}`}
       </button>
       <p className="mt-3 text-center text-xs leading-relaxed text-muted">
-        {method === "card"
-          ? "No card number is collected. Your commitment is logged for Ihsan to follow up."
-          : "Submit after sending via your bank, wallet, Binance, or Bitget so Ihsan can verify it."}
+        Submit after sending via Bank, Crypto, Binance, or Bitget so Ihsan can verify your transfer.
       </p>
     </form>
   );
@@ -589,7 +687,7 @@ function Detail({
         <p className="truncate text-sm text-fg">{value}</p>
       </div>
       <button type="button" className="press min-h-11 shrink-0 text-sm text-primary" onClick={() => onCopy(value, label)}>
-        {copied === label ? "Copied" : "Copy"}
+        {copied === label ? "Copied ✓" : "Copy"}
       </button>
     </div>
   );

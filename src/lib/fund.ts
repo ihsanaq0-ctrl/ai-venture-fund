@@ -8,31 +8,79 @@ export const COSTS = [
   { label: "Startup Incorporation & 6-Month Founder Runway", amount: 4800 },
 ] as const;
 
-export type MethodId = "bank" | "crypto" | "exchange" | "card";
-export type CoinId = "btc" | "eth" | "sol" | "usdt" | "usdtTrc20";
+export type MethodId = "bank" | "crypto" | "binance" | "bitget";
+export type CoinId = "btc" | "eth" | "usdtTrc20" | "usdtBep20" | "usdt" | "sol";
 export type ExchangeId = "binance" | "bitget" | "okx" | "bybit";
+export type BitgetPanelExchangeId = "bitget" | "okx" | "bybit";
 export type PledgeStatus = "pending" | "confirmed" | "rejected";
 
 export const METHODS: { id: MethodId; label: string; hint: string }[] = [
-  { id: "bank", label: "Bank", hint: "Direct bank transfer, wire, or IBAN" },
-  { id: "crypto", label: "Crypto", hint: "BTC, ETH, SOL, USDT (ERC-20 / TRC-20)" },
-  { id: "exchange", label: "Exchanges", hint: "Binance, Bitget, OKX, Bybit" },
-  { id: "card", label: "Pledge", hint: "Commit startup backing & send a note" },
+  { id: "bank", label: "Bank", hint: "Bank Transfer, IBAN, SWIFT, or Raast / Easypaisa" },
+  { id: "crypto", label: "Crypto", hint: "BTC, ETH, USDT (TRC20 / BEP20 / ERC20), SOL" },
+  { id: "binance", label: "Binance", hint: "Binance Pay ID / UID (Zero-fee transfer)" },
+  { id: "bitget", label: "Bitget", hint: "Bitget, OKX, or Bybit Pay / UID" },
 ];
 
-export const COINS: { id: CoinId; short: string; label: string; network: string }[] = [
-  { id: "btc", short: "BTC", label: "Bitcoin", network: "Bitcoin Network" },
-  { id: "eth", short: "ETH", label: "Ethereum", network: "Ethereum (ERC-20)" },
-  { id: "sol", short: "SOL", label: "Solana", network: "Solana Network" },
-  { id: "usdt", short: "USDT", label: "USDT (ERC)", network: "Ethereum / BEP-20" },
-  { id: "usdtTrc20", short: "TRC20", label: "USDT (TRC)", network: "Tron (TRC-20)" },
+export const COINS: {
+  id: CoinId;
+  short: string;
+  label: string;
+  network: string;
+  warning: string;
+}[] = [
+  {
+    id: "btc",
+    short: "BTC",
+    label: "Bitcoin",
+    network: "Bitcoin Network (BTC)",
+    warning: "Send only via Bitcoin network. Minimum deposit >0.000005 BTC.",
+  },
+  {
+    id: "eth",
+    short: "ETH",
+    label: "Ethereum",
+    network: "Ethereum (ERC-20)",
+    warning: "Send only via Ethereum (ERC-20) network.",
+  },
+  {
+    id: "usdtTrc20",
+    short: "TRC20",
+    label: "USDT (TRC-20)",
+    network: "Tron (TRC-20)",
+    warning: "Send USDT only via Tron (TRC-20). Low fee, ~1 min arrival.",
+  },
+  {
+    id: "usdtBep20",
+    short: "BEP20",
+    label: "USDT / BNB (BEP-20)",
+    network: "BNB Smart Chain (BEP-20)",
+    warning: "Send only via BNB Smart Chain (BEP-20).",
+  },
+  {
+    id: "usdt",
+    short: "ERC20",
+    label: "USDT (ERC-20)",
+    network: "Ethereum (ERC-20)",
+    warning: "Send USDT only via Ethereum (ERC-20).",
+  },
+  {
+    id: "sol",
+    short: "SOL",
+    label: "Solana",
+    network: "Solana Network (SOL)",
+    warning: "Send only via Solana network.",
+  },
+];
+
+export const BITGET_EXCHANGES: { id: BitgetPanelExchangeId; label: string; hint: string }[] = [
+  { id: "bitget", label: "Bitget", hint: "Bitget UID / Bitget Pay (Zero-fee internal transfer)" },
+  { id: "okx", label: "OKX", hint: "OKX UID / Pay" },
+  { id: "bybit", label: "Bybit", hint: "Bybit UID / Pay" },
 ];
 
 export const EXCHANGES: { id: ExchangeId; label: string; hint: string }[] = [
   { id: "binance", label: "Binance", hint: "Binance Pay ID / UID (Zero-fee internal transfer)" },
-  { id: "bitget", label: "Bitget", hint: "Bitget UID / Pay ID" },
-  { id: "okx", label: "OKX", hint: "OKX UID / Pay" },
-  { id: "bybit", label: "Bybit", hint: "Bybit UID / Pay" },
+  ...BITGET_EXCHANGES,
 ];
 
 export type Rails = {
@@ -41,11 +89,13 @@ export type Rails = {
   routing: string;
   account: string;
   iban: string;
+  raast: string;
   btc: string;
   eth: string;
   sol: string;
   usdt: string;
   usdtTrc20: string;
+  usdtBep20: string;
   binance: string;
   bitget: string;
   okx: string;
@@ -58,11 +108,13 @@ export const EMPTY_RAILS: Rails = {
   routing: "",
   account: "",
   iban: "",
+  raast: "",
   btc: "",
   eth: "",
   sol: "",
   usdt: "",
   usdtTrc20: "",
+  usdtBep20: "",
   binance: "",
   bitget: "",
   okx: "",
@@ -159,4 +211,15 @@ export function railForCoin(rails: Rails, coin: CoinId) {
 
 export function railForExchange(rails: Rails, exchange: ExchangeId) {
   return rails[exchange].trim();
+}
+
+export function isBankConfigured(rails: Rails) {
+  return Boolean(
+    rails.bankHolder.trim() ||
+      rails.bankName.trim() ||
+      rails.routing.trim() ||
+      rails.account.trim() ||
+      rails.iban.trim() ||
+      rails.raast.trim(),
+  );
 }

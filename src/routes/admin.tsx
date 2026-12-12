@@ -13,16 +13,16 @@ import {
 import { RailsForm } from "@/components/lumen/rails-form";
 import { cn } from "@/lib/cn";
 import {
+  BITGET_EXCHANGES,
   COINS,
   DEFAULT_CAMPAIGN,
   EMPTY_RAILS,
-  EXCHANGES,
   FOUNDER,
   METHODS,
   money,
+  type BitgetPanelExchangeId,
   type CampaignSettings,
   type CoinId,
-  type ExchangeId,
   type MethodId,
   type Pledge,
   type PledgeStatus,
@@ -71,22 +71,19 @@ function AdminPage() {
   const [pledges, setPledges] = useState<Pledge[]>([]);
   const [tab, setTab] = useState<"income" | "accounts" | "settings">("income");
 
-  // Filter & search
   const [statusFilter, setStatusFilter] = useState<"all" | PledgeStatus>("all");
   const [query, setQuery] = useState("");
 
-  // Manual income form
   const [donorName, setDonorName] = useState("");
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<MethodId>("bank");
   const [coin, setCoin] = useState<CoinId>("usdtTrc20");
-  const [exchange, setExchange] = useState<ExchangeId>("binance");
+  const [bitgetExchange, setBitgetExchange] = useState<BitgetPanelExchangeId>("bitget");
   const [txRef, setTxRef] = useState("");
   const [note, setNote] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [addingIncome, setAddingIncome] = useState(false);
 
-  // Settings & credentials form
   const [goalDraft, setGoalDraft] = useState(String(DEFAULT_CAMPAIGN.goalAmount));
   const [urgencyDraft, setUrgencyDraft] = useState(DEFAULT_CAMPAIGN.urgencyNote);
   const [settingsMsg, setSettingsMsg] = useState("");
@@ -163,7 +160,12 @@ function AdminPage() {
           amount: Math.round(parsed * 100) / 100,
           method,
           coin: method === "crypto" ? coin : undefined,
-          exchange: method === "exchange" ? exchange : undefined,
+          exchange:
+            method === "binance"
+              ? "binance"
+              : method === "bitget"
+                ? bitgetExchange
+                : undefined,
           txRef: txRef.trim(),
           note: note.trim(),
         },
@@ -268,11 +270,11 @@ function AdminPage() {
     crypto: pledges
       .filter((p) => p.status === "confirmed" && p.method === "crypto")
       .reduce((s, p) => s + p.amount, 0),
-    exchange: pledges
-      .filter((p) => p.status === "confirmed" && p.method === "exchange")
+    binance: pledges
+      .filter((p) => p.status === "confirmed" && p.method === "binance")
       .reduce((s, p) => s + p.amount, 0),
-    card: pledges
-      .filter((p) => p.status === "confirmed" && p.method === "card")
+    bitget: pledges
+      .filter((p) => p.status === "confirmed" && p.method === "bitget")
       .reduce((s, p) => s + p.amount, 0),
   };
 
@@ -442,19 +444,19 @@ function AdminPage() {
             </p>
           </div>
           <div className="rounded-panel border border-line p-5">
-            <p className="text-xs text-muted">Bank &amp; Pledges</p>
+            <p className="text-xs text-muted">Bank &amp; On-Chain Crypto</p>
             <p className="mt-2 font-serif text-2xl text-fg">
-              {money(byMethod.bank)} <span className="text-sm text-muted">/ {money(byMethod.card)}</span>
+              {money(byMethod.bank)} <span className="text-sm text-muted">/ {money(byMethod.crypto)}</span>
             </p>
-            <p className="mt-1 text-xs text-muted">Direct bank / commitments</p>
+            <p className="mt-1 text-xs text-muted">Bank · BTC / ETH / USDT / SOL</p>
           </div>
           <div className="rounded-panel border border-line p-5">
-            <p className="text-xs text-muted">Crypto &amp; Exchanges</p>
+            <p className="text-xs text-muted">Binance &amp; Bitget</p>
             <p className="mt-2 font-serif text-2xl text-fg">
-              {money(byMethod.crypto + byMethod.exchange)}
+              {money(byMethod.binance + byMethod.bitget)}
             </p>
             <p className="mt-1 text-xs text-muted">
-              On-chain {money(byMethod.crypto)} · Binance/Bitget {money(byMethod.exchange)}
+              Binance {money(byMethod.binance)} · Bitget+ {money(byMethod.bitget)}
             </p>
           </div>
         </div>
@@ -464,7 +466,7 @@ function AdminPage() {
             <form onSubmit={addIncome} className="rounded-panel border border-line p-5 md:p-6">
               <h2 className="font-serif text-2xl text-fg">Log confirmed income</h2>
               <p className="mt-1 text-xs text-muted">
-                Record investments or donations received directly through Bank, Binance, Bitget, or Crypto.
+                Record investments or donations received directly through Bank, Crypto, Binance, or Bitget.
               </p>
               <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <input
@@ -503,13 +505,13 @@ function AdminPage() {
                       </option>
                     ))}
                   </select>
-                ) : method === "exchange" ? (
+                ) : method === "bitget" ? (
                   <select
-                    value={exchange}
-                    onChange={(e) => setExchange(e.target.value as ExchangeId)}
+                    value={bitgetExchange}
+                    onChange={(e) => setBitgetExchange(e.target.value as BitgetPanelExchangeId)}
                     className="min-h-11 rounded-full border border-line bg-bg px-4 text-sm text-fg"
                   >
-                    {EXCHANGES.map((ex) => (
+                    {BITGET_EXCHANGES.map((ex) => (
                       <option key={ex.id} value={ex.id}>
                         {ex.label}
                       </option>
@@ -519,13 +521,13 @@ function AdminPage() {
                   <input
                     value={txRef}
                     onChange={(e) => setTxRef(e.target.value)}
-                    placeholder="Bank Ref / TXID (optional)"
+                    placeholder="Bank Ref / Binance Order ID"
                     className="min-h-11 rounded-full border border-line bg-bg px-4 text-sm text-fg placeholder:text-muted"
                   />
                 )}
               </div>
               <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
-                {(method === "crypto" || method === "exchange") ? (
+                {(method === "crypto" || method === "bitget") ? (
                   <input
                     value={txRef}
                     onChange={(e) => setTxRef(e.target.value)}
@@ -539,7 +541,7 @@ function AdminPage() {
                   placeholder="Note (optional)"
                   className={cn(
                     "min-h-11 rounded-full border border-line bg-bg px-4 text-sm text-fg placeholder:text-muted",
-                    method !== "crypto" && method !== "exchange" ? "sm:col-span-2" : "",
+                    method !== "crypto" && method !== "bitget" ? "sm:col-span-2" : "",
                   )}
                 />
                 <button
@@ -555,7 +557,7 @@ function AdminPage() {
 
             <div className="rounded-panel border border-line">
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line px-5 py-4">
-                <h2 className="font-serif text-2xl text-fg">Incoming Transfers &amp; Pledges</h2>
+                <h2 className="font-serif text-2xl text-fg">Incoming Transfers &amp; Verification</h2>
                 <div className="flex flex-wrap items-center gap-2">
                   {(["all", "pending", "confirmed", "rejected"] as const).map((status) => (
                     <button

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Letter } from "@/components/lumen/letter";
 import { Stage } from "@/components/lumen/stage";
@@ -7,12 +7,33 @@ import { getPublicFundData, submitContribution } from "@/lib/fund-actions";
 
 export const Route = createFileRoute("/")({
   loader: () => getPublicFundData(),
+  staleTime: 0,
+  gcTime: 0,
   component: Home,
 });
 
 function Home() {
   const initial = Route.useLoaderData();
   const [data, setData] = useState(initial);
+
+  useEffect(() => {
+    setData(initial);
+  }, [initial]);
+
+  useEffect(() => {
+    let active = true;
+    const refresh = () => {
+      void getPublicFundData().then((fresh) => {
+        if (active) setData(fresh);
+      });
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
 
   return (
     <main className="bg-bg text-fg">

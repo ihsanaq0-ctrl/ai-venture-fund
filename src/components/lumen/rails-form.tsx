@@ -6,23 +6,25 @@ const GROUPS: {
   fields: { key: keyof Rails; label: string; placeholder: string }[];
 }[] = [
   {
-    title: "Bank Account",
+    title: "Bank & Local Wallet",
     fields: [
       { key: "bankHolder", label: "Account holder name", placeholder: "Ihsan Ullah" },
       { key: "bankName", label: "Bank name", placeholder: "Meezan Bank / Wise / Mercury" },
-      { key: "routing", label: "Routing / SWIFT / BIC", placeholder: "021000021" },
-      { key: "account", label: "Account number", placeholder: "••••" },
+      { key: "account", label: "Account number", placeholder: "01234567890123" },
       { key: "iban", label: "IBAN (optional)", placeholder: "PK36 MEZN 0000 ..." },
+      { key: "routing", label: "Routing / SWIFT / BIC (optional)", placeholder: "021000021" },
+      { key: "raast", label: "Raast ID / Easypaisa / JazzCash / SadaPay", placeholder: "0318-9432474" },
     ],
   },
   {
     title: "Crypto Wallets (On-Chain)",
     fields: [
-      { key: "btc", label: "Bitcoin (BTC) address", placeholder: "bc1…" },
-      { key: "eth", label: "Ethereum (ETH) address", placeholder: "0x…" },
-      { key: "sol", label: "Solana (SOL) address", placeholder: "So1…" },
-      { key: "usdt", label: "USDT address (ERC-20 / BEP-20)", placeholder: "0x…" },
-      { key: "usdtTrc20", label: "USDT address (TRC-20)", placeholder: "T…" },
+      { key: "btc", label: "Bitcoin (BTC Network)", placeholder: "1… or bc1…" },
+      { key: "eth", label: "Ethereum (ERC-20)", placeholder: "0x…" },
+      { key: "usdtTrc20", label: "USDT (Tron TRC-20)", placeholder: "T…" },
+      { key: "usdtBep20", label: "USDT / BNB (BNB Smart Chain BEP-20)", placeholder: "0x…" },
+      { key: "usdt", label: "USDT (Ethereum ERC-20)", placeholder: "0x…" },
+      { key: "sol", label: "Solana (SOL)", placeholder: "So1…" },
     ],
   },
   {
@@ -103,8 +105,8 @@ export function RailsForm({
           {saving ? "Saving…" : "Save payment accounts"}
         </button>
         {saved ? (
-          <p className="text-sm text-muted">
-            Saved to database. Visitors now see these Bank, Crypto, and Exchange details.
+          <p className="text-sm text-primary">
+            Saved to database. Visitors now see these Bank, Crypto, Binance, and Bitget details.
           </p>
         ) : null}
       </div>
