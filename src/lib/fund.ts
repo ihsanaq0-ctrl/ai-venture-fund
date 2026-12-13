@@ -3,9 +3,9 @@ export const DEFAULT_GOAL = 15000;
 export const AMOUNTS = [100, 250, 500, 1000] as const;
 
 export const COSTS = [
-  { label: "GPU Compute & Cloud LLM Inference Clusters", amount: 6000 },
-  { label: "Vector DBs, Security Audits & Production API Scale", amount: 4200 },
-  { label: "Startup Incorporation & 6-Month Founder Runway", amount: 4800 },
+  { label: "Dedicated GPU Compute & Cloud LLM Inference Clusters", amount: 6000 },
+  { label: "Multi-Tenant Vector DB, Security Audits & API Metering", amount: 4200 },
+  { label: "Global Entity Incorporation & 6-Month Founder Runway", amount: 4800 },
 ] as const;
 
 export type MethodId = "bank" | "crypto" | "binance" | "bitget";
@@ -13,6 +13,118 @@ export type CoinId = "btc" | "eth" | "usdtTrc20" | "usdtBep20" | "usdt" | "sol";
 export type ExchangeId = "binance" | "bitget" | "okx" | "bybit";
 export type BitgetPanelExchangeId = "bitget" | "okx" | "bybit";
 export type PledgeStatus = "pending" | "confirmed" | "rejected";
+
+export type LeadTrack = "safe" | "pilot" | "grant" | "compute";
+export type LeadStatus = "new" | "contacted" | "diligence" | "committed" | "archived";
+
+export const LEAD_TRACKS: { id: LeadTrack; label: string }[] = [
+  { id: "safe", label: "Angel / Pre-Seed SAFE" },
+  { id: "pilot", label: "Design Partner Pilot (B2B)" },
+  { id: "grant", label: "Non-Dilutive Grant / Fellowship" },
+  { id: "compute", label: "Cloud GPU / Strategic Credits" },
+];
+
+export const LEAD_STATUSES: LeadStatus[] = [
+  "new",
+  "contacted",
+  "diligence",
+  "committed",
+  "archived",
+];
+
+export const TICKET_SIZES = [
+  "$500 – $1,000",
+  "$1,000 – $5,000",
+  "$5,000 – $15,000",
+  "$15,000+ (Lead / Syndicate)",
+  "Cloud Credits / Advisory",
+] as const;
+
+export const INVEST_TRACKS = [
+  {
+    id: "safe" as const,
+    badge: "Equity / Convertible",
+    title: "Angel & Pre-Seed SAFE",
+    ticket: "$2,500 – $15,000+",
+    cta: "Request SAFE & Data Room",
+    action: "deal-room" as const,
+    summary:
+      "Back GhostForge AI and Agentic OS via a standard post-money SAFE or convertible note upon global entity incorporation, with monthly founder memos and pro-rata rights.",
+  },
+  {
+    id: "pilot" as const,
+    badge: "Commercial Revenue",
+    title: "Founding Design Partner",
+    ticket: "$1,000 – $5,000",
+    cta: "Book Pilot Deployment",
+    action: "deal-room" as const,
+    summary:
+      "Deploy GhostForge AI autonomous security testing or Agentic OS workflows inside your organization for 90 days — measurable engineering ROI from day one.",
+  },
+  {
+    id: "grant" as const,
+    badge: "Non-Dilutive",
+    title: "AI Grant & Compute Sponsor",
+    ticket: "$500 – $15,000",
+    cta: "Sponsor Research / GPU",
+    action: "deal-room" as const,
+    summary:
+      "Accelerate open-security benchmarks, inference routing, and defensive AI tooling through research grants, fellowships, or cloud GPU credit sponsorships.",
+  },
+  {
+    id: "direct" as const,
+    badge: "Zero Intermediary",
+    title: "Direct Capital Rails",
+    ticket: "$100 – $250,000",
+    cta: "Open Direct Payment Orb",
+    action: "orb" as const,
+    summary:
+      "Instant cross-border settlement with zero PayPal/card friction via Bank/SWIFT/Raast, On-Chain Crypto (6 networks), Binance Pay, or Bitget/OKX/Bybit.",
+  },
+] as const;
+
+export const MILESTONES = [
+  {
+    phase: "Days 1 – 30",
+    allocation: "$6,000",
+    title: "Hardened Cloud GPU & Live Multi-Tenant Sandbox",
+    detail:
+      "Deploy GhostForge AI v2 on dedicated GPU + Qdrant vector infrastructure with an interactive investor & CISO evaluation sandbox.",
+  },
+  {
+    phase: "Days 31 – 90",
+    allocation: "$4,200",
+    title: "Enterprise Audit Logging & First 3–5 Paid Pilots",
+    detail:
+      "Ship metered API keys, executive vulnerability briefs, and onboard founding security teams at $1,500–$3,000/mo pilot contracts.",
+  },
+  {
+    phase: "Days 91 – 180",
+    allocation: "$4,800",
+    title: "Global Entity Incorporation & Institutional Seed Path",
+    detail:
+      "Form Delaware C-Corp / US LLC with global banking, convert pilots to recurring ARR, and reach $5K+ MRR for institutional Seed.",
+  },
+] as const;
+
+export const INVESTOR_FAQ = [
+  {
+    q: "What commercial product am I backing?",
+    a: "You are backing GhostForge AI (autonomous purple-team security operations spanning 13 integrated tools) and Agentic OS (a 99.5% failover multi-LLM orchestration engine). Together, they replace slow manual pentesting and brittle single-model automation with persistent, verifiable AI security workflows.",
+  },
+  {
+    q: "Do I get equity/SAFE terms, a commercial pilot, or just direct backing?",
+    a: "All paths are supported cleanly. Angels writing $2,500+ can request a standard post-money SAFE or convertible memo via the Deal Room below; B2B teams can fund a 90-day GhostForge AI pilot; and grantors or micro-backers can settle instantly via Bank, Crypto, Binance, or Bitget.",
+  },
+  {
+    q: "Why does the portal accept direct Bank, Crypto, Binance, and Bitget instead of Stripe/PayPal?",
+    a: "PayPal is unavailable in Pakistan and international card rails lock up cross-border pre-seed transfers with 4–7% fees. Direct Bank/SWIFT/Raast, On-Chain Crypto (with network QR verification), and Exchange Pay settle 100% of your capital straight into infrastructure with TXID audit logging.",
+  },
+  {
+    q: "Can I review the codebase, architecture, or book a live technical walkthrough first?",
+    a: "Yes. Submit the Deal Room inquiry form below or email ihsanaq0@gmail.com to receive repository access, architecture diagrams, and a 15-minute live technical demo of GhostForge AI and Agentic OS before transferring funds.",
+  },
+] as const;
 
 export const METHODS: { id: MethodId; label: string; hint: string }[] = [
   { id: "bank", label: "Bank", hint: "Bank Transfer, IBAN, SWIFT, or Raast / Easypaisa" },
@@ -134,6 +246,19 @@ export type Pledge = {
   status: PledgeStatus;
 };
 
+export type InvestorLead = {
+  id: string;
+  name: string;
+  email: string;
+  organization: string;
+  socialUrl: string;
+  track: LeadTrack;
+  ticketSize: string;
+  message: string;
+  at: string;
+  status: LeadStatus;
+};
+
 export type CampaignSettings = {
   goalAmount: number;
   urgencyNote: string;
@@ -143,7 +268,7 @@ export type CampaignSettings = {
 export const DEFAULT_CAMPAIGN: CampaignSettings = {
   goalAmount: DEFAULT_GOAL,
   urgencyNote:
-    "Urgent Seed Round Open — Backing GPU compute, cloud inference clusters, and 6 months of full-time runway to scale GhostForge AI & Agentic OS.",
+    "Pre-Seed & Commercial Pilot Round Open — $15,000 Launch Tranche funding dedicated GPU compute, multi-tenant GhostForge AI v2 security infrastructure, and first enterprise design partners.",
   hasAdminPin: false,
 };
 
@@ -159,6 +284,7 @@ export type PublicFundData = {
 export const FOUNDER = {
   name: "Ihsan Ullah",
   initials: "IU",
+  brand: "GhostForge AI · Agentic OS",
   role: "AI Engineer · Multi-Agent Systems & AI Security Architect",
   location: "Peshawar, Pakistan · Building Globally",
   email: "ihsanaq0@gmail.com",
@@ -175,24 +301,24 @@ export const FOUNDER = {
   systems: [
     {
       n: "01",
-      tag: "Autonomous Purple-Team AI",
-      title: "GhostForge AI — Multi-Agent Security Platform",
+      tag: "Primary Commercial Wedge",
+      title: "GhostForge AI — Autonomous Purple-Team Security Platform",
       metrics: "13 integrated security tools · 70% multi-step autonomous completion",
-      body: "Architected a Meta Controller / Executor / Critic multi-agent system with FastAPI, Qdrant RAG memory, and an autonomous Tool Manager. Instead of manual pentesting bottlenecks, agents retain cross-session context and execute real security reasoning end to end.",
+      body: "Architected a Meta Controller / Executor / Critic multi-agent system with FastAPI, Qdrant RAG memory, and an autonomous Tool Manager. Designed to cut enterprise pentesting and continuous attack-surface verification from weeks of manual consulting to automated, auditable runs.",
     },
     {
       n: "02",
-      tag: "Self-Hosted AI Operating Layer",
-      title: "Agentic OS — Autonomous Assistant & 3D Telemetry Cockpit",
-      metrics: "35+ weekly workflows · 99.5% failover reliability · $0/mo inference hack",
-      body: "Built a self-hosted autonomous platform with multi-tier LLM routing across Gemini, Groq, and OpenRouter (with automatic 429/503 failover), Gmail + PDF bookkeeping into SQLite, and a real-time Three.js 3D HUD with Kokoro-82M TTS and Whisper voice control.",
+      tag: "Core Infrastructure Layer",
+      title: "Agentic OS — Resilient Multi-LLM Orchestration Cockpit",
+      metrics: "35+ weekly workflows · 99.5% failover reliability · $0/mo inference architecture",
+      body: "Built a self-hosted autonomous operating layer with intelligent multi-provider LLM failover across Gemini, Groq, and OpenRouter (surviving 429/503 outages automatically), Gmail + PDF financial bookkeeping into SQLite, and a Three.js 3D telemetry HUD with Kokoro-82M TTS and Whisper voice control.",
     },
     {
       n: "03",
-      tag: "Multimodal AI & Applied ML",
+      tag: "Applied Multimodal & ML Proof",
       title: "YTForge Pipeline, BERT NLP & Vision Diagnostics",
-      metrics: "10 hrs → 10 mins production · 98% BERT F1 · 96% CNN accuracy",
-      body: "Orchestrated an 8-stage multimodal agent pipeline validated against unmocked model outputs, alongside a 98% F1 BERT fake-review detector and 96% validation accuracy skin-disease CNN. Proven engineering execution across Abasyn University (mentoring 70+ devs) and Ultra Secure SOC.",
+      metrics: "10 hrs → 10 mins production · 98% BERT F1 · 96% CNN validation accuracy",
+      body: "Orchestrated an 8-stage multimodal agent pipeline validated against unmocked model outputs, alongside a 98% F1 BERT fake-review classifier and 96% accuracy skin-disease CNN. Proven execution across Abasyn University AI/ML Lab (mentoring 70+ developers), Ultra Secure SOC, and 20+ US enterprise BI systems.",
     },
   ],
 } as const;

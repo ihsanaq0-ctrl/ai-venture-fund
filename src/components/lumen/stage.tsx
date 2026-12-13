@@ -44,17 +44,25 @@ export function Stage({
   rails,
   goalAmount,
   confirmedTotal,
+  openOrbSignal,
   onPledge,
 }: {
   rails: Rails;
   goalAmount: number;
   confirmedTotal: number;
+  openOrbSignal?: number;
   onPledge: (draft: ContributionDraft) => Promise<Pledge>;
 }) {
   const [open, setOpen] = useState(false);
   const [method, setMethod] = useState<MethodId | null>(null);
   const clusterRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (openOrbSignal && openOrbSignal > 0) {
+      setOpen(true);
+    }
+  }, [openOrbSignal]);
 
   useEffect(() => {
     const el = clusterRef.current;
@@ -120,9 +128,9 @@ export function Stage({
   }
 
   return (
-    <section id="give" className="field relative flex min-h-svh flex-col items-center justify-center px-4 pb-16 pt-24">
+    <section id="give" className="field relative flex min-h-svh flex-col items-center justify-center px-4 pb-12 pt-20 md:pt-20">
       <div className="space">
-        <div ref={clusterRef} className="cluster relative size-stage md:size-112">
+        <div ref={clusterRef} className="cluster relative size-stage md:size-[24.5rem]">
           <div className="ring ring-c" />
           <div className="ring ring-b" />
           <div className="ring ring-a" />
@@ -178,21 +186,36 @@ export function Stage({
         </div>
       </div>
 
-      <div className="relative z-10 mt-8 max-w-md text-center">
+      <div className="relative z-10 mt-5 max-w-xl text-center md:mt-4">
         <p className="text-xs font-medium tracking-widest text-primary uppercase">
-          AI Engineer · Seed Investment Needed
+          GhostForge AI &amp; Agentic OS · Pre-Seed &amp; Pilot Round
         </p>
         <h1 className="mt-2 font-serif text-3xl leading-tight text-fg md:text-4xl">
-          Back Ihsan Ullah’s AI Startup.
+          Autonomous AI Security. Shipped Before Funding.
         </h1>
-        <p className="mt-3 text-sm leading-relaxed text-muted">
-          Multi-agent AI &amp; cybersecurity systems already shipped.{" "}
-          <span className="text-fg">{money(confirmedTotal)}</span> raised of{" "}
-          <span className="text-primary">{money(goalAmount)}</span> urgent seed runway via Bank,
-          Crypto, Binance &amp; Bitget.
+        <p className="mt-2.5 text-sm leading-relaxed text-muted">
+          Built by Ihsan Ullah (CEH &amp; CAISR). Three unmocked multi-agent AI platforms ready to
+          scale — raising a <span className="text-primary">{money(goalAmount)}</span> launch tranche (
+          <span className="text-fg">{money(confirmedTotal)}</span> confirmed) via SAFE, Pilot,
+          Grant, or zero-fee Bank, Crypto, Binance &amp; Bitget rails.
         </p>
-        <a href="#about" className="mt-4 inline-flex min-h-11 items-center text-sm text-primary hover:underline">
-          Read the startup pitch &amp; proof
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="press inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-medium text-primary-fg"
+          >
+            {open ? "Choose Channel Above" : "Send Direct Capital"}
+          </button>
+          <a
+            href="#deal-room"
+            className="press inline-flex min-h-11 items-center rounded-full border border-line px-5 text-sm text-fg hover:border-primary hover:text-primary"
+          >
+            Request SAFE / Book Call
+          </a>
+        </div>
+        <a href="#about" className="mt-2 inline-flex min-h-10 items-center text-xs text-primary hover:underline">
+          Explore pitch, traction &amp; 180-day milestones ↓
         </a>
       </div>
 
@@ -532,7 +555,7 @@ function Checkout({
             </div>
           ) : (
             <p className="mt-3 rounded-2xl border border-line px-4 py-4 text-sm leading-relaxed text-muted">
-              This {activeCoin.label} address isn’t published yet. Add it in `/admin` → Payment Accounts.
+              This {activeCoin.label} address is shared directly on request — use the Deal Room below or email ihsanaq0@gmail.com.
             </p>
           )}
         </div>
@@ -554,7 +577,7 @@ function Checkout({
             </div>
           ) : (
             <p className="rounded-2xl border border-line px-4 py-4 text-sm leading-relaxed text-muted">
-              Binance Pay ID / UID isn’t published yet. Add it in `/admin` → Payment Accounts.
+              Binance Pay ID / UID is shared directly on request — use the Deal Room below or email ihsanaq0@gmail.com.
             </p>
           )}
         </div>
@@ -594,7 +617,7 @@ function Checkout({
             </div>
           ) : (
             <p className="mt-3 rounded-2xl border border-line px-4 py-4 text-sm leading-relaxed text-muted">
-              This {bitgetMeta.label} ID isn’t published yet. Add it in `/admin` → Payment Accounts.
+              This {bitgetMeta.label} ID is shared directly on request — use the Deal Room below or email ihsanaq0@gmail.com.
             </p>
           )}
         </div>
@@ -613,7 +636,7 @@ function Checkout({
             </div>
           ) : (
             <p className="rounded-2xl border border-line px-4 py-4 text-sm leading-relaxed text-muted">
-              Bank details aren’t published yet. Add them in `/admin` → Payment Accounts.
+              Bank / SWIFT coordinates are shared directly on request — submit an inquiry in the Deal Room below or email ihsanaq0@gmail.com.
             </p>
           )}
         </div>

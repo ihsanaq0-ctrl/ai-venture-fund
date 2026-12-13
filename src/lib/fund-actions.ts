@@ -6,6 +6,9 @@ import {
   type CampaignSettings,
   type CoinId,
   type ExchangeId,
+  type InvestorLead,
+  type LeadStatus,
+  type LeadTrack,
   type MethodId,
   type Pledge,
   type PledgeStatus,
@@ -50,9 +53,30 @@ type DonationRow = {
   created_at: string | Date;
 };
 
+type LeadRow = {
+  id: string;
+  name: string;
+  email: string;
+  organization: string;
+  social_url: string;
+  track: string;
+  ticket_size: string;
+  message: string;
+  status: string;
+  created_at: string | Date;
+};
+
 const COIN_IDS = new Set<CoinId>(["btc", "eth", "usdtTrc20", "usdtBep20", "usdt", "sol"]);
 const EXCHANGE_IDS = new Set<ExchangeId>(["binance", "bitget", "okx", "bybit"]);
 const STATUS_IDS = new Set<PledgeStatus>(["pending", "confirmed", "rejected"]);
+const LEAD_TRACK_IDS = new Set<LeadTrack>(["safe", "pilot", "grant", "compute"]);
+const LEAD_STATUS_IDS = new Set<LeadStatus>([
+  "new",
+  "contacted",
+  "diligence",
+  "committed",
+  "archived",
+]);
 
 function mapRails(row?: RailsRow): Rails {
   if (!row) return EMPTY_RAILS;
@@ -115,6 +139,29 @@ function mapDonation(row: DonationRow): Pledge {
     exchange,
     txRef: row.tx_ref ?? "",
     note: row.note ?? "",
+    at:
+      row.created_at instanceof Date
+        ? row.created_at.toISOString()
+        : String(row.created_at ?? new Date().toISOString()),
+    status,
+  };
+}
+
+function mapLead(row: LeadRow): InvestorLead {
+  const track = LEAD_TRACK_IDS.has(row.track as LeadTrack) ? (row.track as LeadTrack) : "safe";
+  const status = LEAD_STATUS_IDS.has(row.status as LeadStatus)
+    ? (row.status as LeadStatus)
+    : "new";
+
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    organization: row.organization ?? "",
+    socialUrl: row.social_url ?? "",
+    track,
+    ticketSize: row.ticket_size ?? "",
+    message: row.message ?? "",
     at:
       row.created_at instanceof Date
         ? row.created_at.toISOString()
@@ -224,6 +271,37 @@ export const submitContribution = createServerFn({ method: "POST" })
     return mapDonation(rows[0]);
   });
 
+const inquirySchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  email: z.string().trim().email().max(120),
+  organization: z.string().trim().max(120).optional().default(""),
+  socialUrl: z.string().trim().max(200).optional().default(""),
+  track: z.enum(["safe", "pilot", "grant", "compute"]),
+  ticketSize: z.string().trim().max(60).optional().default(""),
+  message: z.string().trim().max(600).optional().default(""),
+});
+
+export const submitInvestorInquiry = createServerFn({ method: "POST" })
+  .validator((input: z.infer<typeof inquirySchema>) => inquirySchema.parse(input))
+  .handler(async ({ data }): Promise<InvestorLead> => {
+    const { getSql } = await import("@/lib/db");
+    const { randomUUID } = await import("node:crypto");
+    const sql = await getSql();
+
+    const id = randomUUID();
+    const rows = await sql<LeadRow>`
+      insert into investor_leads (
+        id, name, email, organization, social_url, track, ticket_size, message, status
+      )
+      values (
+        ${id}, ${data.name}, ${data.email}, ${data.organization}, ${data.socialUrl},
+        ${data.track}, ${data.ticketSize}, ${data.message}, 'new'
+      )
+      returning id, name, email, organization, social_url, track, ticket_size, message, status, created_at
+    `;
+    return mapLead(rows[0]);
+  });
+
 const adminAuthInputSchema = z.object({
   username: z.string().max(80).optional(),
   password: z.string().max(128).optional(),
@@ -237,6 +315,7 @@ export type AdminDashboardResponse =
       rails: Rails;
       campaign: CampaignSettings;
       donations: Pledge[];
+      leads: InvestorLead[];
     };
 
 export const getAdminDashboardData = createServerFn({ method: "POST" })
@@ -253,12 +332,18 @@ export const getAdminDashboardData = createServerFn({ method: "POST" })
       };
     }
 
-    const [campaignRows, railsRows, donationRows] = await Promise.all([
+    const [campaignRows, railsRows, donationRows, leadRows] = await Promise.all([
       sql<CampaignRow>`select goal_amount, urgency_note, admin_pin_hash from campaign_settings where id = 1`,
       sql<RailsRow>`select bank_holder, bank_name, routing, account, iban, raast, btc, eth, sol, usdt, usdt_trc20, usdt_bep20, binance, bitget, okx, bybit from payment_rails where id = 1`,
       sql<DonationRow>`
         select id, donor_name, amount, method, asset, tx_ref, note, status, created_at
         from donations
+        order by created_at desc
+        limit 200
+      `,
+      sql<LeadRow>`
+        select id, name, email, organization, social_url, track, ticket_size, message, status, created_at
+        from investor_leads
         order by created_at desc
         limit 200
       `,
@@ -270,6 +355,7 @@ export const getAdminDashboardData = createServerFn({ method: "POST" })
       campaign: mapCampaign(campaignRows[0]),
       rails: mapRails(railsRows[0]),
       donations: donationRows.map(mapDonation),
+      leads: leadRows.map(mapLead),
     };
   });
 
@@ -490,5 +576,42 @@ export const deleteDonationFn = createServerFn({ method: "POST" })
     if (!auth.ok) throw new Error("Unauthorized: invalid admin credentials.");
 
     await sql`delete from donations where id = ${data.id}`;
+    return { deletedId: data.id };
+  });
+
+const updateLeadStatusSchema = z.object({
+  username: z.string().max(80),
+  password: z.string().max(128),
+  id: z.string().min(1).max(80),
+  status: z.enum(["new", "contacted", "diligence", "committed", "archived"]),
+});
+
+export const updateInvestorLeadStatusFn = createServerFn({ method: "POST" })
+  .validator((input: z.infer<typeof updateLeadStatusSchema>) => updateLeadStatusSchema.parse(input))
+  .handler(async ({ data }): Promise<InvestorLead> => {
+    const { getSql } = await import("@/lib/db");
+    const sql = await getSql();
+    const auth = await verifyAdminAccess(sql, data.username, data.password);
+    if (!auth.ok) throw new Error("Unauthorized: invalid admin credentials.");
+
+    const rows = await sql<LeadRow>`
+      update investor_leads
+      set status = ${data.status}
+      where id = ${data.id}
+      returning id, name, email, organization, social_url, track, ticket_size, message, status, created_at
+    `;
+    if (!rows[0]) throw new Error("Lead not found");
+    return mapLead(rows[0]);
+  });
+
+export const deleteInvestorLeadFn = createServerFn({ method: "POST" })
+  .validator((input: z.infer<typeof deleteSchema>) => deleteSchema.parse(input))
+  .handler(async ({ data }): Promise<{ deletedId: string }> => {
+    const { getSql } = await import("@/lib/db");
+    const sql = await getSql();
+    const auth = await verifyAdminAccess(sql, data.username, data.password);
+    if (!auth.ok) throw new Error("Unauthorized: invalid admin credentials.");
+
+    await sql`delete from investor_leads where id = ${data.id}`;
     return { deletedId: data.id };
   });

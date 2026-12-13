@@ -1,9 +1,62 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
+import { FOUNDER, INVESTOR_FAQ } from "@/lib/fund";
 import appCss from "../styles.css?url";
 
-const APP_NAME = "Ihsan Ullah · AI Venture Fund";
+const APP_NAME = "Ihsan Ullah · GhostForge AI & Agentic OS — Pre-Seed AI Venture";
+
+const STRUCTURED_DATA = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": "#founder",
+      name: FOUNDER.name,
+      jobTitle: FOUNDER.role,
+      email: `mailto:${FOUNDER.email}`,
+      sameAs: [FOUNDER.github, FOUNDER.linkedin],
+      alumniOf: "Sarhad University of Science and Information Technology",
+      knowsAbout: [
+        "Multi-Agent AI Systems",
+        "Autonomous AI Security",
+        "Cybersecurity Penetration Testing",
+        "LLM Failover Orchestration",
+        "FastAPI",
+        "Qdrant Vector Databases",
+      ],
+    },
+    {
+      "@type": "SoftwareApplication",
+      name: "GhostForge AI",
+      applicationCategory: "SecurityApplication",
+      operatingSystem: "Linux, Cloud",
+      description:
+        "Autonomous Meta-Controller, Executor, and Critic purple-team AI security platform spanning 13 integrated security tools with Qdrant RAG memory.",
+      author: { "@id": "#founder" },
+    },
+    {
+      "@type": "SoftwareApplication",
+      name: "Agentic OS",
+      applicationCategory: "DeveloperApplication",
+      operatingSystem: "Cross-platform",
+      description:
+        "Self-hosted multi-LLM orchestration platform achieving 99.5% failover reliability across Gemini, Groq, and OpenRouter.",
+      author: { "@id": "#founder" },
+    },
+    {
+      "@type": "FAQPage",
+      mainEntity: INVESTOR_FAQ.map((item) => ({
+        "@type": "Question",
+        name: item.q,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: item.a,
+        },
+      })),
+    },
+  ],
+};
 
 export const Route = createRootRoute({
   head: () => ({
@@ -14,7 +67,17 @@ export const Route = createRootRoute({
       {
         name: "description",
         content:
-          "Back Ihsan Ullah — AI Engineer & Multi-Agent Systems Architect — as he raises urgent seed capital to launch his AI startup. Support via Bank, Crypto, Binance, or Bitget.",
+          "Back GhostForge AI & Agentic OS by Ihsan Ullah (CEH & CAISR). Autonomous AI security & multi-agent systems raising a $15,000 commercial launch tranche.",
+      },
+      {
+        name: "keywords",
+        content:
+          "Ihsan Ullah, GhostForge AI, Agentic OS, AI Security Startup, Autonomous Purple Team AI, Multi-Agent Systems, Pre-Seed AI Venture, Angel Investment, Design Partner Pilot, Cybersecurity AI",
+      },
+      { name: "author", content: FOUNDER.name },
+      {
+        name: "robots",
+        content: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
       },
       { name: "theme-color", content: "#0c0d11" },
     ],
@@ -28,6 +91,12 @@ export const Route = createRootRoute({
       {
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Outfit:wght@400;500;600&display=swap",
+      },
+    ],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify(STRUCTURED_DATA),
       },
     ],
   }),

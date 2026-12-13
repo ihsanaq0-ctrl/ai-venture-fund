@@ -2,8 +2,12 @@ import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Letter } from "@/components/lumen/letter";
 import { Stage } from "@/components/lumen/stage";
-import { FOUNDER } from "@/lib/fund";
-import { getPublicFundData, submitContribution } from "@/lib/fund-actions";
+import { FOUNDER, type LeadTrack } from "@/lib/fund";
+import {
+  getPublicFundData,
+  submitContribution,
+  submitInvestorInquiry,
+} from "@/lib/fund-actions";
 
 export const Route = createFileRoute("/")({
   loader: () => getPublicFundData(),
@@ -15,6 +19,8 @@ export const Route = createFileRoute("/")({
 function Home() {
   const initial = Route.useLoaderData();
   const [data, setData] = useState(initial);
+  const [preferredTrack, setPreferredTrack] = useState<LeadTrack>("safe");
+  const [openOrbSignal, setOpenOrbSignal] = useState(0);
 
   useEffect(() => {
     setData(initial);
@@ -37,16 +43,34 @@ function Home() {
 
   return (
     <main className="bg-bg text-fg">
-      <header className="topbar fixed inset-x-0 top-0 z-20 flex items-center justify-between px-5 py-3">
-        <a href="#give" className="font-serif text-xl text-fg">
+      <header className="topbar fixed inset-x-0 top-0 z-20 flex items-center justify-between gap-3 px-5 py-3">
+        <a href="#give" className="shrink-0 font-serif text-xl text-fg">
           {FOUNDER.name}
         </a>
-        <nav className="flex items-center gap-1 text-sm">
-          <a href="#about" className="inline-flex min-h-11 items-center px-3 text-muted hover:text-fg">
-            About
+        <nav aria-label="Primary navigation" className="flex items-center gap-1 text-xs sm:text-sm">
+          <a
+            href="#invest-paths"
+            className="inline-flex min-h-11 items-center px-2.5 text-muted hover:text-fg sm:px-3"
+          >
+            Terms
           </a>
-          <a href="#systems" className="inline-flex min-h-11 items-center px-3 text-muted hover:text-fg">
+          <a
+            href="#about"
+            className="inline-flex min-h-11 items-center px-2.5 text-muted hover:text-fg sm:px-3"
+          >
+            Pitch
+          </a>
+          <a
+            href="#systems"
+            className="hidden min-h-11 items-center px-3 text-muted hover:text-fg sm:inline-flex"
+          >
             Systems
+          </a>
+          <a
+            href="#deal-room"
+            className="inline-flex min-h-11 items-center rounded-full border border-line px-3 text-primary hover:border-primary"
+          >
+            Deal Room
           </a>
         </nav>
       </header>
@@ -54,6 +78,7 @@ function Home() {
         rails={data.rails}
         goalAmount={data.campaign.goalAmount}
         confirmedTotal={data.confirmedTotal}
+        openOrbSignal={openOrbSignal}
         onPledge={async (draft) => {
           const created = await submitContribution({ data: draft });
           setData((current) => ({
@@ -71,10 +96,14 @@ function Home() {
         confirmedTotal={data.confirmedTotal}
         pendingTotal={data.pendingTotal}
         supporterCount={data.supporterCount}
+        preferredTrack={preferredTrack}
+        onSelectTrack={(track) => setPreferredTrack(track)}
+        onOpenOrb={() => setOpenOrbSignal((n) => n + 1)}
+        onSubmitInquiry={async (draft) => submitInvestorInquiry({ data: draft })}
       />
       <footer className="border-t border-line px-5 py-8 text-center text-xs leading-relaxed text-muted">
         <p>
-          {FOUNDER.name} · AI Engineer &amp; Multi-Agent Systems Architect · {FOUNDER.email} · {FOUNDER.phone}
+          {FOUNDER.name} · {FOUNDER.brand} · {FOUNDER.email} · {FOUNDER.phone}
         </p>
       </footer>
     </main>

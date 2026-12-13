@@ -13,32 +13,46 @@ import {
 import { RailsForm } from "@/components/lumen/rails-form";
 import { cn } from "@/lib/cn";
 import {
-  BITGET_EXCHANGES,
-  COINS,
-  DEFAULT_CAMPAIGN,
-  EMPTY_RAILS,
-  FOUNDER,
-  METHODS,
-  money,
-  type BitgetPanelExchangeId,
-  type CampaignSettings,
-  type CoinId,
-  type MethodId,
-  type Pledge,
-  type PledgeStatus,
-  type Rails,
-} from "@/lib/fund";
-import {
   addManualIncomeFn,
   deleteDonationFn,
+  deleteInvestorLeadFn,
   getAdminDashboardData,
   saveCampaignSettingsFn,
   savePaymentRailsFn,
   updateAdminCredentialsFn,
   updateDonationStatusFn,
+  updateInvestorLeadStatusFn,
 } from "@/lib/fund-actions";
+import {
+  BITGET_EXCHANGES,
+  COINS,
+  DEFAULT_CAMPAIGN,
+  EMPTY_RAILS,
+  FOUNDER,
+  LEAD_STATUSES,
+  LEAD_TRACKS,
+  METHODS,
+  money,
+  type BitgetPanelExchangeId,
+  type CampaignSettings,
+  type CoinId,
+  type InvestorLead,
+  type LeadStatus,
+  type MethodId,
+  type Pledge,
+  type PledgeStatus,
+  type Rails,
+} from "@/lib/fund";
 
-export const Route = createFileRoute("/admin")({ component: AdminPage });
+export const Route = createFileRoute("/admin")({
+  head: () => ({
+    meta: [
+      { title: "Admin · Ihsan Ullah AI Venture Fund" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
+  component: AdminPage,
+});
 
 const SESSION_AUTH_KEY = "ihsan.admin.auth";
 
@@ -69,10 +83,13 @@ function AdminPage() {
   const [rails, setRails] = useState<Rails>(EMPTY_RAILS);
   const [campaign, setCampaign] = useState<CampaignSettings>(DEFAULT_CAMPAIGN);
   const [pledges, setPledges] = useState<Pledge[]>([]);
-  const [tab, setTab] = useState<"income" | "accounts" | "settings">("income");
+  const [leads, setLeads] = useState<InvestorLead[]>([]);
+  const [tab, setTab] = useState<"income" | "leads" | "accounts" | "settings">("income");
 
   const [statusFilter, setStatusFilter] = useState<"all" | PledgeStatus>("all");
+  const [leadFilter, setLeadFilter] = useState<"all" | LeadStatus>("all");
   const [query, setQuery] = useState("");
+  const [leadQuery, setLeadQuery] = useState("");
 
   const [donorName, setDonorName] = useState("");
   const [amount, setAmount] = useState("");
@@ -115,6 +132,7 @@ function AdminPage() {
         setGoalDraft(String(res.campaign.goalAmount));
         setUrgencyDraft(res.campaign.urgencyNote);
         setPledges(res.donations);
+        setLeads(res.leads);
         sessionStorage.setItem(SESSION_AUTH_KEY, JSON.stringify(creds));
       }
     } catch (err) {
@@ -204,6 +222,30 @@ function AdminPage() {
     }
   }
 
+  async function setLeadStatus(id: string, status: LeadStatus) {
+    if (!auth) return;
+    setBusyId(id);
+    try {
+      const updated = await updateInvestorLeadStatusFn({
+        data: { ...auth, id, status },
+      });
+      setLeads((prev) => prev.map((item) => (item.id === id ? updated : item)));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function removeLead(id: string) {
+    if (!auth) return;
+    setBusyId(id);
+    try {
+      await deleteInvestorLeadFn({ data: { ...auth, id } });
+      setLeads((prev) => prev.filter((item) => item.id !== id));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function handleSaveSettings(event: FormEvent) {
     event.preventDefault();
     if (!auth) return;
@@ -287,6 +329,18 @@ function AdminPage() {
       item.txRef.toLowerCase().includes(q) ||
       item.note.toLowerCase().includes(q) ||
       (item.exchange ?? item.coin ?? item.method).toLowerCase().includes(q)
+    );
+  });
+
+  const filteredLeads = leads.filter((item) => {
+    if (leadFilter !== "all" && item.status !== leadFilter) return false;
+    if (!leadQuery.trim()) return true;
+    const q = leadQuery.trim().toLowerCase();
+    return (
+      item.name.toLowerCase().includes(q) ||
+      item.email.toLowerCase().includes(q) ||
+      item.organization.toLowerCase().includes(q) ||
+      item.message.toLowerCase().includes(q)
     );
   });
 
@@ -404,6 +458,16 @@ function AdminPage() {
               )}
             >
               Income ({pledges.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("leads")}
+              className={cn(
+                "press min-h-11 rounded-full px-5 text-sm font-medium",
+                tab === "leads" ? "bg-primary text-primary-fg" : "border border-line text-fg",
+              )}
+            >
+              Investor Leads ({leads.length})
             </button>
             <button
               type="button"
@@ -687,6 +751,126 @@ function AdminPage() {
                 </ul>
               )}
             </div>
+          </div>
+        ) : tab === "leads" ? (
+          <div className="mt-10 rounded-panel border border-line">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line px-5 py-4">
+              <div>
+                <h2 className="font-serif text-2xl text-fg">Inbound Investor &amp; Pilot Leads</h2>
+                <p className="mt-0.5 text-xs text-muted">
+                  Requests submitted via the public Deal Room form (`SAFE`, `Pilot`, `Grant`, `Compute`).
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {(["all", ...LEAD_STATUSES] as const).map((status) => (
+                  <button
+                    key={status}
+                    type="button"
+                    onClick={() => setLeadFilter(status)}
+                    className={cn(
+                      "min-h-8 rounded-full px-3 text-xs capitalize",
+                      leadFilter === status
+                        ? "bg-primary text-primary-fg"
+                        : "border border-line text-muted hover:text-fg",
+                    )}
+                  >
+                    {status}
+                  </button>
+                ))}
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted" />
+                  <input
+                    value={leadQuery}
+                    onChange={(e) => setLeadQuery(e.target.value)}
+                    placeholder="Search lead or fund…"
+                    className="min-h-8 rounded-full border border-line bg-bg pl-8 pr-3 text-xs text-fg placeholder:text-muted"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {filteredLeads.length === 0 ? (
+              <p className="px-5 py-10 text-center text-sm text-muted">
+                No matching investor leads yet.
+              </p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {filteredLeads.map((lead) => {
+                  const trackLabel =
+                    LEAD_TRACKS.find((t) => t.id === lead.track)?.label ?? lead.track;
+                  return (
+                    <li
+                      key={lead.id}
+                      className="flex flex-wrap items-start justify-between gap-4 px-5 py-4"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium text-fg">{lead.name}</span>
+                          {lead.organization ? (
+                            <span className="text-xs text-muted">· {lead.organization}</span>
+                          ) : null}
+                          <span className="rounded-full border border-line px-2 py-0.5 text-[11px] text-primary">
+                            {trackLabel}
+                          </span>
+                          {lead.ticketSize ? (
+                            <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-medium text-primary">
+                              {lead.ticketSize}
+                            </span>
+                          ) : null}
+                          <span className="rounded-full border border-line px-2 py-0.5 text-[11px] capitalize text-muted">
+                            {lead.status}
+                          </span>
+                        </div>
+                        <div className="mt-1.5 flex flex-wrap gap-3 text-xs">
+                          <a
+                            href={`mailto:${lead.email}`}
+                            className="text-primary hover:underline"
+                          >
+                            {lead.email}
+                          </a>
+                          {lead.socialUrl ? (
+                            <span className="text-muted">{lead.socialUrl}</span>
+                          ) : null}
+                        </div>
+                        {lead.message ? (
+                          <p className="mt-2 text-sm text-fg/85">{lead.message}</p>
+                        ) : null}
+                        <p className="mt-1 text-xs text-muted">
+                          {new Date(lead.at).toLocaleString()}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <select
+                          aria-label={`Status for ${lead.name}`}
+                          value={lead.status}
+                          disabled={busyId === lead.id}
+                          onChange={(e) =>
+                            void setLeadStatus(lead.id, e.target.value as LeadStatus)
+                          }
+                          className="min-h-9 rounded-full border border-line bg-bg px-3 text-xs capitalize text-fg"
+                        >
+                          {LEAD_STATUSES.map((s) => (
+                            <option key={s} value={s}>
+                              {s}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          disabled={busyId === lead.id}
+                          aria-label="Delete lead"
+                          onClick={() => void removeLead(lead.id)}
+                          className="press grid size-9 place-items-center rounded-full border border-line text-muted hover:text-fg disabled:opacity-40"
+                        >
+                          <Trash2 className="size-4" />
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </div>
         ) : tab === "accounts" ? (
           <div className="mt-10">
