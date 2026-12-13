@@ -17,6 +17,8 @@ export type PledgeStatus = "pending" | "confirmed" | "rejected";
 export type LeadTrack = "safe" | "pilot" | "grant" | "compute";
 export type LeadStatus = "new" | "contacted" | "diligence" | "committed" | "archived";
 
+export type ProjectRepoId = "ghostforge" | "conclude" | "cooper" | "trade";
+
 export const LEAD_TRACKS: { id: LeadTrack; label: string }[] = [
   { id: "safe", label: "Angel / Pre-Seed SAFE" },
   { id: "pilot", label: "Design Partner Pilot (B2B)" },
@@ -49,7 +51,7 @@ export const INVEST_TRACKS = [
     cta: "Request SAFE & Data Room",
     action: "deal-room" as const,
     summary:
-      "Back GhostForge AI and Agentic OS via a standard post-money SAFE or convertible note upon global entity incorporation, with monthly founder memos and pro-rata rights.",
+      "Back GhostForge AI and the broader multi-agent product suite via a standard post-money SAFE or convertible note upon global entity incorporation, with monthly founder memos and pro-rata rights.",
   },
   {
     id: "pilot" as const,
@@ -59,7 +61,7 @@ export const INVEST_TRACKS = [
     cta: "Book Pilot Deployment",
     action: "deal-room" as const,
     summary:
-      "Deploy GhostForge AI autonomous security testing or Agentic OS workflows inside your organization for 90 days — measurable engineering ROI from day one.",
+      "Deploy GhostForge AI purple-team workflows, Conclude AI meeting intelligence, or Agentic OS automation inside your organization for 90 days — measurable ROI from day one.",
   },
   {
     id: "grant" as const,
@@ -69,7 +71,7 @@ export const INVEST_TRACKS = [
     cta: "Sponsor Research / GPU",
     action: "deal-room" as const,
     summary:
-      "Accelerate open-security benchmarks, inference routing, and defensive AI tooling through research grants, fellowships, or cloud GPU credit sponsorships.",
+      "Accelerate open-security benchmarks, multimodal RAG research, and resilient LLM failover tooling through grants, fellowships, or cloud GPU credit sponsorships.",
   },
   {
     id: "direct" as const,
@@ -89,14 +91,14 @@ export const MILESTONES = [
     allocation: "$6,000",
     title: "Hardened Cloud GPU & Live Multi-Tenant Sandbox",
     detail:
-      "Deploy GhostForge AI v2 on dedicated GPU + Qdrant vector infrastructure with an interactive investor & CISO evaluation sandbox.",
+      "Deploy GhostForge AI & Conclude AI on dedicated GPU + Qdrant vector infrastructure with interactive investor and CISO evaluation sandboxes.",
   },
   {
     phase: "Days 31 – 90",
     allocation: "$4,200",
     title: "Enterprise Audit Logging & First 3–5 Paid Pilots",
     detail:
-      "Ship metered API keys, executive vulnerability briefs, and onboard founding security teams at $1,500–$3,000/mo pilot contracts.",
+      "Ship metered API keys, executive security/meeting briefs, and onboard founding B2B design partners at $1,500–$3,000/mo pilot contracts.",
   },
   {
     phase: "Days 91 – 180",
@@ -109,20 +111,86 @@ export const MILESTONES = [
 
 export const INVESTOR_FAQ = [
   {
-    q: "What commercial product am I backing?",
-    a: "You are backing GhostForge AI (autonomous purple-team security operations spanning 13 integrated tools) and Agentic OS (a 99.5% failover multi-LLM orchestration engine). Together, they replace slow manual pentesting and brittle single-model automation with persistent, verifiable AI security workflows.",
+    q: "Which commercial products am I backing?",
+    a: "Our primary commercial wedge is GhostForge AI (enterprise purple-team security operations platform built with Python 3.12, FastAPI, Next.js 14, and Qdrant RAG), backed by three additional open-code systems on GitHub: Conclude AI (WebRTC + Gemini multimodal meeting intelligence), Agentic OS Cooper (voice + MediaPipe hand-gesture + Three.js cockpit), and Trade-AI (FastAPI + MT5 multi-agent execution engine).",
   },
   {
-    q: "Do I get equity/SAFE terms, a commercial pilot, or just direct backing?",
-    a: "All paths are supported cleanly. Angels writing $2,500+ can request a standard post-money SAFE or convertible memo via the Deal Room below; B2B teams can fund a 90-day GhostForge AI pilot; and grantors or micro-backers can settle instantly via Bank, Crypto, Binance, or Bitget.",
+    q: "Do I get equity/SAFE terms, a commercial pilot, or direct backing?",
+    a: "All paths are supported cleanly. Angels writing $2,500+ can request a standard post-money SAFE or convertible memo via the Deal Room; B2B teams can fund a 90-day pilot of GhostForge AI or Conclude AI; and grantors or micro-backers can settle instantly via Bank, Crypto, Binance, or Bitget.",
   },
   {
     q: "Why does the portal accept direct Bank, Crypto, Binance, and Bitget instead of Stripe/PayPal?",
     a: "PayPal is unavailable in Pakistan and international card rails lock up cross-border pre-seed transfers with 4–7% fees. Direct Bank/SWIFT/Raast, On-Chain Crypto (with network QR verification), and Exchange Pay settle 100% of your capital straight into infrastructure with TXID audit logging.",
   },
   {
-    q: "Can I review the codebase, architecture, or book a live technical walkthrough first?",
-    a: "Yes. Submit the Deal Room inquiry form below or email ihsanaq0@gmail.com to receive repository access, architecture diagrams, and a 15-minute live technical demo of GhostForge AI and Agentic OS before transferring funds.",
+    q: "Can I inspect the GitHub repositories and interactive interfaces before committing?",
+    a: "Yes. Every flagship system on this page links straight to its public repository under github.com/ihsanaq0-ctrl and has an interactive architecture & UI preview right above. You can also request a 15-minute live technical walkthrough in the Deal Room.",
+  },
+] as const;
+
+export const GITHUB_PORTFOLIO = [
+  {
+    id: "ghostforge" as const,
+    n: "01",
+    repoName: "GhostForge_AI",
+    repoUrl: "https://github.com/ihsanaq0-ctrl/GhostForge_AI",
+    tag: "Flagship Wedge · Enterprise AI Security",
+    title: "GhostForge AI — Purple-Team Security Operations Platform",
+    stack: ["Python 3.12", "FastAPI", "Next.js 14", "Qdrant RAG", "Docker", "Apache-2.0"],
+    metrics: "SOC Dashboard · Alerts · IOC Intel · Cases · Human Approvals · Knowledge Graph",
+    summary:
+      "Enterprise-grade autonomous purple-team AI cybersecurity operations platform combining defensive SOC triage, controlled adversary simulation, DFIR automation, IOC enrichment, browser automation, and human-in-the-loop approval governance.",
+  },
+  {
+    id: "conclude" as const,
+    n: "02",
+    repoName: "Conclude-AI",
+    repoUrl: "https://github.com/ihsanaq0-ctrl/Conclude-AI",
+    tag: "B2B SaaS · WebRTC + Gemini Multimodal",
+    title: "Conclude AI — Verifiable Meeting Intelligence & Live WebRTC Workspace",
+    stack: ["Next.js 15", "React 19", "TypeScript", "Gemini Multimodal", "WebRTC", "IndexedDB BM25"],
+    metrics: "Live WebRTC Room · 2 MB Chunked Upload · Cross-Meeting Conflicts · [Title @ MM:SS] RAG",
+    summary:
+      "Privacy-first meeting workspace combining Google Meet-style mesh WebRTC rooms and composite recording with chunked Gemini multimodal analysis, timestamped transcript citations, cross-meeting contradiction detection, and Slack/Jira/Linear webhook dispatch.",
+  },
+  {
+    id: "cooper" as const,
+    n: "03",
+    repoName: "Agentic-OS-Cooper",
+    repoUrl: "https://github.com/ihsanaq0-ctrl/Agentic-OS-Cooper",
+    tag: "Autonomous OS · Voice + Gesture + 3D HUD",
+    title: "Agentic OS — Cooper (Stark Butler Edition)",
+    stack: ["Node.js ESM", "Express 4.21", "MediaPipe Hands 60 FPS", "Three.js", "Whisper STT", "SQLite WASM"],
+    metrics: "Tri-Modal Voice/Text/Vision · English/Urdu/Arabic Lock · Multi-LLM Failover",
+    summary:
+      "Self-hosted AI personal operating system bridging real-time Whisper voice, 60 FPS MediaPipe BareHands/IronHands gesture controls (Air Mouse, Pinch-to-Click, Kill Switch), Three.js geospatial telemetry HUD, and multi-provider LLM routing across Gemini, Claude, GPT-4o, Groq, and Ollama.",
+  },
+  {
+    id: "trade" as const,
+    n: "04",
+    repoName: "Trade-AI",
+    repoUrl: "https://github.com/ihsanaq0-ctrl/Trade-AI",
+    tag: "FinTech AI · 1★ & 1 Fork on GitHub",
+    title: "Trade-AI — Algorithmic Execution & Multi-Agent Quant Terminal",
+    stack: ["Python FastAPI", "React 19", "TradingView Charts v5", "MetaTrader 5", "Supabase"],
+    metrics: "6 Strategy Bots · Multi-Agent LLM Committee · Sub-ms MT5 Routing · Quantitative Backtester",
+    summary:
+      "Algorithmic trading engine and manual market terminal interfacing directly with MetaTrader 5 for multi-asset execution, running concurrent strategy bots (SMC, FVG Scalper, Signal Strength Hedge, Scalp Pyramid, MMC Mirror) alongside historical multi-symbol backtesting.",
+  },
+] as const;
+
+export const EXTRA_REPOS = [
+  {
+    name: "Experium-LMS",
+    url: "https://github.com/ihsanaq0-ctrl/Experium-LMS",
+    stack: "TypeScript · React/Vite · Express · Firebase/Firestore Rules",
+    note: "Full-stack student Learning Management System with dedicated security specification and Firestore rules.",
+  },
+  {
+    name: "Fake-Reviews-Detection-System",
+    url: "https://github.com/ihsanaq0-ctrl/Fake-Reviews-Detection-System",
+    stack: "Python · BERT NLP · GUI & Web Server",
+    note: "Applied NLP classifier detecting deceptive e-commerce reviews with both desktop GUI and web server endpoints.",
   },
 ] as const;
 
@@ -268,7 +336,7 @@ export type CampaignSettings = {
 export const DEFAULT_CAMPAIGN: CampaignSettings = {
   goalAmount: DEFAULT_GOAL,
   urgencyNote:
-    "Pre-Seed & Commercial Pilot Round Open — $15,000 Launch Tranche funding dedicated GPU compute, multi-tenant GhostForge AI v2 security infrastructure, and first enterprise design partners.",
+    "Pre-Seed & Commercial Pilot Round Open — $15,000 Launch Tranche funding dedicated GPU compute, multi-tenant GhostForge AI & Conclude AI infrastructure, and first enterprise design partners.",
   hasAdminPin: false,
 };
 
@@ -284,7 +352,7 @@ export type PublicFundData = {
 export const FOUNDER = {
   name: "Ihsan Ullah",
   initials: "IU",
-  brand: "GhostForge AI · Agentic OS",
+  brand: "GhostForge AI · Conclude AI · Agentic OS · Trade-AI",
   role: "AI Engineer · Multi-Agent Systems & AI Security Architect",
   location: "Peshawar, Pakistan · Building Globally",
   email: "ihsanaq0@gmail.com",
@@ -297,29 +365,6 @@ export const FOUNDER = {
     "Certified AI Security & Risk (CAISR)",
     "Published IEEE 802.15.4 Researcher",
     "2nd Place — NASCON Software Quiz (FAST)",
-  ],
-  systems: [
-    {
-      n: "01",
-      tag: "Primary Commercial Wedge",
-      title: "GhostForge AI — Autonomous Purple-Team Security Platform",
-      metrics: "13 integrated security tools · 70% multi-step autonomous completion",
-      body: "Architected a Meta Controller / Executor / Critic multi-agent system with FastAPI, Qdrant RAG memory, and an autonomous Tool Manager. Designed to cut enterprise pentesting and continuous attack-surface verification from weeks of manual consulting to automated, auditable runs.",
-    },
-    {
-      n: "02",
-      tag: "Core Infrastructure Layer",
-      title: "Agentic OS — Resilient Multi-LLM Orchestration Cockpit",
-      metrics: "35+ weekly workflows · 99.5% failover reliability · $0/mo inference architecture",
-      body: "Built a self-hosted autonomous operating layer with intelligent multi-provider LLM failover across Gemini, Groq, and OpenRouter (surviving 429/503 outages automatically), Gmail + PDF financial bookkeeping into SQLite, and a Three.js 3D telemetry HUD with Kokoro-82M TTS and Whisper voice control.",
-    },
-    {
-      n: "03",
-      tag: "Applied Multimodal & ML Proof",
-      title: "YTForge Pipeline, BERT NLP & Vision Diagnostics",
-      metrics: "10 hrs → 10 mins production · 98% BERT F1 · 96% CNN validation accuracy",
-      body: "Orchestrated an 8-stage multimodal agent pipeline validated against unmocked model outputs, alongside a 98% F1 BERT fake-review classifier and 96% accuracy skin-disease CNN. Proven execution across Abasyn University AI/ML Lab (mentoring 70+ developers), Ultra Secure SOC, and 20+ US enterprise BI systems.",
-    },
   ],
 } as const;
 

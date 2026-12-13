@@ -49,8 +49,14 @@ function Home() {
         </a>
         <nav aria-label="Primary navigation" className="flex items-center gap-1 text-xs sm:text-sm">
           <a
-            href="#invest-paths"
+            href="#interfaces"
             className="inline-flex min-h-11 items-center px-2.5 text-muted hover:text-fg sm:px-3"
+          >
+            Interfaces
+          </a>
+          <a
+            href="#invest-paths"
+            className="hidden min-h-11 items-center px-3 text-muted hover:text-fg sm:inline-flex"
           >
             Terms
           </a>
@@ -59,12 +65,6 @@ function Home() {
             className="inline-flex min-h-11 items-center px-2.5 text-muted hover:text-fg sm:px-3"
           >
             Pitch
-          </a>
-          <a
-            href="#systems"
-            className="hidden min-h-11 items-center px-3 text-muted hover:text-fg sm:inline-flex"
-          >
-            Systems
           </a>
           <a
             href="#deal-room"

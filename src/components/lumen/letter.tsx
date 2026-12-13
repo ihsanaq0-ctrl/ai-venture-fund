@@ -1,4 +1,4 @@
-import { ArrowUpRight, Award, CalendarClock, Cpu, Mail, Phone, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, CalendarClock, Cpu, Mail, Phone, ShieldCheck } from "lucide-react";
 import {
   COSTS,
   FOUNDER,
@@ -12,6 +12,7 @@ import {
   type Pledge,
 } from "@/lib/fund";
 import { DealRoom, type InvestorInquiryDraft } from "./deal-room";
+import { ProjectShowcase } from "./project-showcase";
 
 export function Letter({
   pledges,
@@ -39,6 +40,8 @@ export function Letter({
 
   return (
     <>
+      <ProjectShowcase onRequestDemo={onSelectTrack} />
+
       <section id="invest-paths" className="scroll-mt-20 border-t border-line px-5 py-20 md:py-24">
         <div className="mx-auto max-w-5xl">
           <div className="max-w-2xl">
@@ -194,31 +197,28 @@ export function Letter({
                 Investment Thesis &amp; Founder Execution
               </p>
               <h2 className="mt-3 font-serif text-4xl leading-tight text-fg md:text-5xl">
-                Most teams raise money to build an MVP. I shipped three AI systems on zero funding.
+                Most teams raise money to build an MVP. I shipped four AI platforms on zero funding.
               </h2>
               <div className="mt-6 h-px w-16 bg-primary" />
               <div className="mt-6 space-y-4 text-base leading-relaxed text-fg/90">
                 <p>
                   I’m <strong className="font-medium text-fg">Ihsan Ullah</strong> — an AI Engineer,
                   Multi-Agent Systems Architect, and EC-Council Certified Ethical Hacker (CEH &amp; CAISR).
-                  Enterprise security teams and SaaS startups spend $5,000–$25,000 per engagement on slow,
-                  manual penetration testing while AI-accelerated threats ship daily.
+                  Enterprise security teams spend $5,000–$25,000 per manual penetration test while AI-accelerated
+                  software ships daily.
                 </p>
                 <p>
-                  With zero outside capital, I built <strong className="font-medium text-fg">GhostForge AI</strong>{" "}
-                  (an autonomous Meta-Controller / Executor / Critic purple-team security platform spanning 13 tools),{" "}
-                  <strong className="font-medium text-fg">Agentic OS</strong> (a self-hosted multi-LLM cockpit
-                  achieving 99.5% failover reliability across providers), and{" "}
-                  <strong className="font-medium text-fg">YTForge</strong> (an 8-stage multimodal workflow engine
-                  cutting 10 hours of production into 10 minutes). Alongside shipping products, I serve as AI &amp; ML
-                  Lab Engineer at Abasyn University mentoring 70+ engineers, operated Ultra Secure SOC defense, and
-                  delivered 20+ US enterprise BI analytics systems.
+                  With zero outside funding, I engineered and published{" "}
+                  <strong className="font-medium text-fg">GhostForge AI</strong> (purple-team AI security ops),{" "}
+                  <strong className="font-medium text-fg">Conclude AI</strong> (WebRTC + Gemini verifiable meeting intelligence),{" "}
+                  <strong className="font-medium text-fg">Agentic OS Cooper</strong> (voice + 60 FPS gesture + Three.js cockpit), and{" "}
+                  <strong className="font-medium text-fg">Trade-AI</strong> (FastAPI + MT5 algorithmic engine) — all inspectable on GitHub. Beyond building products, I serve as AI &amp; ML Lab Engineer at Abasyn University mentoring 70+ developers, operated SOC security at Ultra Secure, and built 20+ BI systems for a US enterprise.
                 </p>
                 <p className="rounded-2xl border border-primary/30 bg-primary/5 p-4 text-fg">
                   <strong className="font-medium text-primary">What this {money(goal)} tranche unlocks:</strong>{" "}
-                  This round moves working technology into commercial revenue — provisioning dedicated cloud GPU
+                  This round moves shipped engineering into recurring B2B revenue — provisioning dedicated cloud GPU
                   clusters, multi-tenant Qdrant security sandboxes, US/global incorporation, and our first 3–5
-                  paying B2B design partners within 90 days.
+                  paying design partners within 90 days.
                 </p>
               </div>
 
@@ -270,78 +270,31 @@ export function Letter({
                   <dd className="font-serif text-xl text-primary">{money(goal)}</dd>
                 </div>
               </dl>
-            </div>
-          </div>
-        </div>
-      </section>
 
-      <section id="systems" className="scroll-mt-20 border-t border-line px-5 py-20 md:py-28">
-        <div className="mx-auto max-w-3xl">
-          <p className="text-xs font-medium tracking-widest text-primary uppercase">
-            Proof of Execution
-          </p>
-          <h2 className="mt-3 font-serif text-4xl leading-tight text-fg">
-            Three production AI systems already built — ready to scale with your backing.
-          </h2>
-          <ol className="mt-12">
-            {FOUNDER.systems.map((sys) => (
-              <li key={sys.n} className="border-t border-line py-10">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-serif text-sm text-muted">{sys.n}</p>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1 text-xs text-primary">
-                    <Award className="size-3" />
-                    {sys.tag}
-                  </span>
+              {pledges.length > 0 ? (
+                <div id="systems" className="mt-12 border-t border-line pt-10">
+                  <h3 className="font-serif text-2xl text-fg">Recent Backers &amp; Commitments</h3>
+                  <ul className="mt-4">
+                    {pledges.map((pledge) => (
+                      <li key={pledge.id} className="border-b border-line py-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-sm font-medium text-fg">
+                            {pledge.name} · {money(pledge.amount)}
+                          </p>
+                          <span className="rounded-full border border-line px-2.5 py-0.5 text-[11px] uppercase text-muted">
+                            {pledge.exchange ?? pledge.coin ?? pledge.method} · {pledge.status}
+                          </span>
+                        </div>
+                        {pledge.note ? (
+                          <p className="mt-1 text-sm leading-relaxed text-muted">{pledge.note}</p>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <h3 className="mt-3 font-serif text-3xl text-fg">{sys.title}</h3>
-                <p className="mt-2 text-xs font-medium tracking-wide text-primary/90 uppercase">
-                  {sys.metrics}
-                </p>
-                <p className="mt-4 text-base leading-relaxed text-fg/90">{sys.body}</p>
-              </li>
-            ))}
-          </ol>
-
-          <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-8">
-            <a
-              href={FOUNDER.github}
-              target="_blank"
-              rel="noreferrer"
-              className="press inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-5 text-sm text-fg hover:border-primary hover:text-primary"
-            >
-              Inspect GitHub Repositories
-              <ArrowUpRight className="size-4" />
-            </a>
-            <a
-              href="#deal-room"
-              className="press inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-fg"
-            >
-              Request Live Security Demo
-            </a>
-          </div>
-
-          {pledges.length > 0 ? (
-            <div className="mt-12 border-t border-line pt-10">
-              <h3 className="font-serif text-2xl text-fg">Recent Backers &amp; Commitments</h3>
-              <ul className="mt-4">
-                {pledges.map((pledge) => (
-                  <li key={pledge.id} className="border-b border-line py-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-sm font-medium text-fg">
-                        {pledge.name} · {money(pledge.amount)}
-                      </p>
-                      <span className="rounded-full border border-line px-2.5 py-0.5 text-[11px] uppercase text-muted">
-                        {pledge.exchange ?? pledge.coin ?? pledge.method} · {pledge.status}
-                      </span>
-                    </div>
-                    {pledge.note ? (
-                      <p className="mt-1 text-sm leading-relaxed text-muted">{pledge.note}</p>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
+              ) : null}
             </div>
-          ) : null}
+          </div>
         </div>
       </section>
 

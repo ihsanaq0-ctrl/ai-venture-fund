@@ -1,19 +1,19 @@
 # Ihsan Ullah — AI Venture Fund (`ai-venture-fund`)
 
-A full-stack pre-seed startup funding, commercial pilot, and investor deal-room portal built for **Ihsan Ullah** (AI Engineer & Multi-Agent Systems / AI Security Architect) to scale **GhostForge AI** and **Agentic OS** via structured **Angel SAFE**, **Design Partner Pilots**, **Grants**, and direct zero-intermediary capital rails (**Bank / Raast**, **On-Chain Crypto**, **Binance**, **Bitget / OKX / Bybit**)—with a protected `/admin` Command Center.
+A full-stack pre-seed startup funding, commercial pilot, live GitHub project showcase, and investor deal-room portal built for **Ihsan Ullah** (AI Engineer & Multi-Agent Systems / AI Security Architect) to scale his top shipped systems (**GhostForge_AI**, **Conclude-AI**, **Agentic-OS-Cooper**, and **Trade-AI**) via structured **Angel SAFE**, **Design Partner Pilots**, **Grants**, and direct zero-intermediary capital rails (**Bank / Raast**, **On-Chain Crypto**, **Binance**, **Bitget / OKX / Bybit**)—with a protected `/admin` Command Center.
 
 ---
 
 ## 1. Core Agenda & Purpose
 
 1. **Multi-Track Venture & Commercial Capital Intake (`/`):**
-   Position **GhostForge AI** and **Agentic OS** for angel investors, micro-VCs, grant reviewers, B2B design partners, and direct supporters through four clear participation tracks:
+   Position **GhostForge_AI**, **Conclude-AI**, **Agentic-OS-Cooper**, and **Trade-AI** for angel investors, micro-VCs, grant reviewers, B2B design partners, and direct supporters through four clear participation tracks:
    - **Angel & Pre-Seed SAFE (`$2,500 – $15,000+`)**
    - **Founding Design Partner Pilot (`$1,000 – $5,000`)**
    - **AI Grant & GPU Compute Sponsor (`$500 – $15,000`)**
    - **Direct Capital Rails (`$100+`)** via Bank/SWIFT/Raast, On-Chain Crypto (6 networks with QR codes), `Binance`, and `Bitget / OKX / Bybit` with zero PayPal/card intermediaries.
-2. **High-Conviction Founder Pitch, 180-Day Milestones & Deal Room:**
-   Present Ihsan Ullah's shipped engineering (**GhostForge AI**, **Agentic OS**, **YTForge**, **CEH**, **CAISR**, **Abasyn University AI/ML Lab**, **Ultra Secure SOC**, **TNZ International BI**) alongside a live `$15,000` launch tranche progress tracker, 180-day milestone deployment plan, Investor FAQ, and a database-backed **Investor & Partner Deal Room** (`#deal-room`).
+2. **Interactive GitHub Portfolio Interfaces, 180-Day Milestones & Deal Room:**
+   Present Ihsan Ullah's flagship GitHub repositories ([`GhostForge_AI`](https://github.com/ihsanaq0-ctrl/GhostForge_AI), [`Conclude-AI`](https://github.com/ihsanaq0-ctrl/Conclude-AI), [`Agentic-OS-Cooper`](https://github.com/ihsanaq0-ctrl/Agentic-OS-Cooper), [`Trade-AI`](https://github.com/ihsanaq0-ctrl/Trade-AI)) plus additional builds (`Experium-LMS`, `Fake-Reviews-Detection-System`) with interactive simulated product UI modules (`#interfaces`), a live `$15,000` launch tranche progress tracker, 180-day milestone deployment plan, Investor FAQ, and a database-backed **Investor & Partner Deal Room** (`#deal-room`).
 3. **Hidden, Password-Locked Admin Command Center (`/admin`):**
    Manage all payment accounts, review inbound Investor & Pilot Leads (`Investor Leads` tab), verify incoming transfers via Transaction ID / Hash (`TXID`), log manual income, customize the funding goal and urgency banner, and rotate admin credentials—all stored permanently in PostgreSQL (**Neon** in production, **PGLite** in local dev).
 
@@ -21,7 +21,7 @@ A full-stack pre-seed startup funding, commercial pilot, and investor deal-room 
 
 ## 2. Public User Flow (`/`)
 
-Implemented in [index.tsx](src/routes/index.tsx), [stage.tsx](src/components/lumen/stage.tsx), [letter.tsx](src/components/lumen/letter.tsx), and [deal-room.tsx](src/components/lumen/deal-room.tsx):
+Implemented in [index.tsx](src/routes/index.tsx), [stage.tsx](src/components/lumen/stage.tsx), [letter.tsx](src/components/lumen/letter.tsx), [project-showcase.tsx](src/components/lumen/project-showcase.tsx), and [deal-room.tsx](src/components/lumen/deal-room.tsx):
 
 - **Interactive 3D Orb Stage (`Invest`):**
   Clicking the central **Invest** orb (or `"Send Direct Capital"`) reveals 4 direct payment channels:
@@ -37,8 +37,8 @@ Implemented in [index.tsx](src/routes/index.tsx), [stage.tsx](src/components/lum
   4. **Bitget** — Bitget UID / Pay (plus `OKX` and `Bybit` tabs) with auto-generated QR code and Copy button.
 - **Contribution Recording & TXID Verification:**
   After sending funds, the supporter selects or enters an amount (`$1`–`$250,000`), enters their name/organization, optional **Transaction ID / Hash / Bank Reference**, and an optional note. Submissions save to PostgreSQL with status `pending` for admin review.
-- **Deal Structures, 180-Day Roadmap, Deal Room & FAQ:**
-  Displays 4 clear participation tracks (`#invest-paths`), live funding progress, founder credentials, capital allocation (`$15,000` default tranche across GPU Compute & Inference, Security Audits & Metering, and Incorporation & 6-Month Runway), 180-day execution milestones, shipped AI systems (`#systems`), an interactive **Deal Room Inquiry Form** (`#deal-room`) saved to `investor_leads`, Investor Diligence FAQ (`#faq`), and recent supporter commitments.
+- **Interactive GitHub Product Interfaces (`#interfaces`) & Deal Structures:**
+  Features a 4-tab interactive interface showcase (`project-showcase.tsx`) covering **GhostForge_AI** (SOC Dashboard, AI Security Chat, Human Approvals, IOC Intel), **Conclude-AI** (Verifiable Notes `[Title @ MM:SS]`, Hybrid BM25 RAG, Conflict Engine, video seek), **Agentic-OS-Cooper** (English/Urdu voice lock, 60 FPS gesture states, `429` multi-LLM failover), and **Trade-AI** (MT5 terminal across `SMC`, `FVG Scalper`, `Multi-Agent`, `Strength Hedge` strategies and timeframes). Also displays 4 clear participation tracks (`#invest-paths`), live funding progress, founder credentials, capital allocation (`$15,000` default tranche across GPU Compute & Inference, Security Audits & Metering, and Incorporation & 6-Month Runway), 180-day execution milestones, an interactive **Deal Room Inquiry Form** (`#deal-room`) saved to `investor_leads`, Investor Diligence FAQ (`#faq`), and recent supporter commitments.
 
 ---
 
@@ -71,7 +71,7 @@ Implemented in [admin.tsx](src/routes/admin.tsx) and [rails-form.tsx](src/compon
 - **Framework:** React 19, TanStack Start / Router, Tailwind CSS v4, Nitro (`vercel` preset)
 - **QR Generation:** Client-side SVG QR rendering via `qrcode`
 - **Technical SEO & Brand Identity ([__root.tsx](src/routes/__root.tsx), [site.json](src/lib/og/site.json), [robots.txt](public/robots.txt), [sitemap.xml](public/sitemap.xml), [og.jpg](public/og.jpg)):**
-  - JSON-LD Schema.org (`Person`, `SoftwareApplication` for GhostForge AI & Agentic OS, and `FAQPage`), targeted meta tags, `robots.txt` allowing public and AI search crawlers while disallowing `/admin`, and a custom 1200×630 `GhostForge AI` OG share card.
+  - JSON-LD Schema.org (`Person`, `SoftwareApplication` with `codeRepository` links for `GhostForge_AI`, `Conclude-AI`, `Agentic-OS-Cooper`, and `Trade-AI`, plus `FAQPage`), targeted meta tags, `robots.txt` allowing public and AI search crawlers while disallowing `/admin`, and a custom 1200×630 `GhostForge AI` OG share card.
 - **Database Layer ([db.ts](src/lib/db.ts), [fund-actions.ts](src/lib/fund-actions.ts)):**
   - Uses **Neon Postgres** (`pg`) when `DATABASE_URL` is set, and **PGLite** fallback locally.
   - **Migrations (`migrations/`):**

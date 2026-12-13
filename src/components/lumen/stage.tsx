@@ -188,14 +188,14 @@ export function Stage({
 
       <div className="relative z-10 mt-5 max-w-xl text-center md:mt-4">
         <p className="text-xs font-medium tracking-widest text-primary uppercase">
-          GhostForge AI &amp; Agentic OS · Pre-Seed &amp; Pilot Round
+          GhostForge AI · Conclude AI · Agentic OS · Trade-AI
         </p>
         <h1 className="mt-2 font-serif text-3xl leading-tight text-fg md:text-4xl">
           Autonomous AI Security. Shipped Before Funding.
         </h1>
         <p className="mt-2.5 text-sm leading-relaxed text-muted">
-          Built by Ihsan Ullah (CEH &amp; CAISR). Three unmocked multi-agent AI platforms ready to
-          scale — raising a <span className="text-primary">{money(goalAmount)}</span> launch tranche (
+          Built by Ihsan Ullah (CEH &amp; CAISR). Four open-code AI platforms on GitHub — raising a{" "}
+          <span className="text-primary">{money(goalAmount)}</span> launch tranche (
           <span className="text-fg">{money(confirmedTotal)}</span> confirmed) via SAFE, Pilot,
           Grant, or zero-fee Bank, Crypto, Binance &amp; Bitget rails.
         </p>
@@ -214,8 +214,8 @@ export function Stage({
             Request SAFE / Book Call
           </a>
         </div>
-        <a href="#about" className="mt-2 inline-flex min-h-10 items-center text-xs text-primary hover:underline">
-          Explore pitch, traction &amp; 180-day milestones ↓
+        <a href="#interfaces" className="mt-2 inline-flex min-h-10 items-center text-xs text-primary hover:underline">
+          Explore interactive GitHub interfaces &amp; pitch ↓
         </a>
       </div>
 

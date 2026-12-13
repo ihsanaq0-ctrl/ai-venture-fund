@@ -1,10 +1,10 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
-import { FOUNDER, INVESTOR_FAQ } from "@/lib/fund";
+import { FOUNDER, GITHUB_PORTFOLIO, INVESTOR_FAQ } from "@/lib/fund";
 import appCss from "../styles.css?url";
 
-const APP_NAME = "Ihsan Ullah · GhostForge AI & Agentic OS — Pre-Seed AI Venture";
+const APP_NAME = "Ihsan Ullah · GhostForge AI, Conclude AI & Agentic OS — Pre-Seed Venture";
 
 const STRUCTURED_DATA = {
   "@context": "https://schema.org",
@@ -20,30 +20,27 @@ const STRUCTURED_DATA = {
       knowsAbout: [
         "Multi-Agent AI Systems",
         "Autonomous AI Security",
-        "Cybersecurity Penetration Testing",
-        "LLM Failover Orchestration",
+        "Cybersecurity Purple-Team Operations",
+        "WebRTC Multimodal AI",
+        "Algorithmic Trading Automation",
         "FastAPI",
         "Qdrant Vector Databases",
       ],
     },
-    {
+    ...GITHUB_PORTFOLIO.map((project) => ({
       "@type": "SoftwareApplication",
-      name: "GhostForge AI",
-      applicationCategory: "SecurityApplication",
-      operatingSystem: "Linux, Cloud",
-      description:
-        "Autonomous Meta-Controller, Executor, and Critic purple-team AI security platform spanning 13 integrated security tools with Qdrant RAG memory.",
+      name: project.title,
+      applicationCategory:
+        project.id === "ghostforge"
+          ? "SecurityApplication"
+          : project.id === "trade"
+            ? "FinanceApplication"
+            : "DeveloperApplication",
+      operatingSystem: "Cross-platform, Cloud",
+      description: project.summary,
+      codeRepository: project.repoUrl,
       author: { "@id": "#founder" },
-    },
-    {
-      "@type": "SoftwareApplication",
-      name: "Agentic OS",
-      applicationCategory: "DeveloperApplication",
-      operatingSystem: "Cross-platform",
-      description:
-        "Self-hosted multi-LLM orchestration platform achieving 99.5% failover reliability across Gemini, Groq, and OpenRouter.",
-      author: { "@id": "#founder" },
-    },
+    })),
     {
       "@type": "FAQPage",
       mainEntity: INVESTOR_FAQ.map((item) => ({
@@ -67,12 +64,12 @@ export const Route = createRootRoute({
       {
         name: "description",
         content:
-          "Back GhostForge AI & Agentic OS by Ihsan Ullah (CEH & CAISR). Autonomous AI security & multi-agent systems raising a $15,000 commercial launch tranche.",
+          "Back GhostForge AI, Conclude AI, Agentic OS Cooper & Trade-AI by Ihsan Ullah (CEH & CAISR). Raising a $15,000 commercial launch tranche.",
       },
       {
         name: "keywords",
         content:
-          "Ihsan Ullah, GhostForge AI, Agentic OS, AI Security Startup, Autonomous Purple Team AI, Multi-Agent Systems, Pre-Seed AI Venture, Angel Investment, Design Partner Pilot, Cybersecurity AI",
+          "Ihsan Ullah, GhostForge AI, Conclude AI, Agentic OS Cooper, Trade-AI, AI Security Startup, Multi-Agent Systems, Pre-Seed AI Venture, Angel Investment, GitHub ihsanaq0-ctrl",
       },
       { name: "author", content: FOUNDER.name },
       {
