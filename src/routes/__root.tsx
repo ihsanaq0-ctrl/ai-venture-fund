@@ -14,6 +14,7 @@ const STRUCTURED_DATA = {
       "@id": "#founder",
       name: FOUNDER.name,
       jobTitle: FOUNDER.role,
+      image: `https://ai-venture-fund.vercel.app${FOUNDER.avatar}`,
       email: `mailto:${FOUNDER.email}`,
       sameAs: [FOUNDER.github, FOUNDER.linkedin],
       alumniOf: "Sarhad University of Science and Information Technology",

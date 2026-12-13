@@ -352,6 +352,7 @@ export type PublicFundData = {
 export const FOUNDER = {
   name: "Ihsan Ullah",
   initials: "IU",
+  avatar: "/ihsan-profile.jpg",
   brand: "GhostForge AI · Conclude AI · Agentic OS · Trade-AI",
   role: "AI Engineer · Multi-Agent Systems & AI Security Architect",
   location: "Peshawar, Pakistan · Building Globally",

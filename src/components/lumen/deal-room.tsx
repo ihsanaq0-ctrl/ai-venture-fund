@@ -85,7 +85,7 @@ export function DealRoom({
     <section id="deal-room" className="scroll-mt-20 border-t border-line px-5 py-20 md:py-28">
       <div className="mx-auto max-w-5xl">
         <div className="grid gap-10 lg:grid-cols-[1fr_1.25fr] lg:gap-14">
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-medium tracking-widest text-primary uppercase">
               Investor &amp; Partner Deal Room
             </p>
@@ -97,6 +97,19 @@ export function DealRoom({
             </p>
 
             <div className="mt-8 space-y-3 rounded-panel border border-line bg-primary/5 p-5">
+              <div className="flex items-center gap-3 border-b border-line pb-3">
+                <img
+                  src={FOUNDER.avatar}
+                  alt={FOUNDER.name}
+                  width={44}
+                  height={44}
+                  className="size-11 shrink-0 rounded-full border border-primary/40 object-cover object-[50%_18%]"
+                />
+                <div className="min-w-0">
+                  <p className="font-serif text-base text-fg">{FOUNDER.name}</p>
+                  <p className="truncate text-xs text-muted">{FOUNDER.role}</p>
+                </div>
+              </div>
               <div className="flex items-start gap-2.5 text-xs leading-relaxed text-fg/90">
                 <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
                 <span>
@@ -126,7 +139,7 @@ export function DealRoom({
             </div>
           </div>
 
-          <div className="glass rounded-panel p-6 md:p-8">
+          <div className="glass min-w-0 rounded-panel p-6 md:p-8">
             {submitted ? (
               <div className="space-y-4 py-4">
                 <div className="inline-flex size-12 items-center justify-center rounded-full bg-primary/15 text-primary">

@@ -43,32 +43,42 @@ function Home() {
 
   return (
     <main className="bg-bg text-fg">
-      <header className="topbar fixed inset-x-0 top-0 z-20 flex items-center justify-between gap-3 px-5 py-3">
-        <a href="#give" className="shrink-0 font-serif text-xl text-fg">
-          {FOUNDER.name}
+      <header className="topbar fixed inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-4 py-3 sm:gap-3 sm:px-5">
+        <a
+          href="#give"
+          className="flex shrink-0 items-center gap-2 font-serif text-base whitespace-nowrap text-fg sm:gap-2.5 sm:text-xl"
+        >
+          <img
+            src={FOUNDER.avatar}
+            alt={FOUNDER.name}
+            width={32}
+            height={32}
+            className="size-7 shrink-0 rounded-full border border-primary/40 object-cover object-[50%_18%] sm:size-8"
+          />
+          <span>{FOUNDER.name}</span>
         </a>
-        <nav aria-label="Primary navigation" className="flex items-center gap-1 text-xs sm:text-sm">
+        <nav aria-label="Primary navigation" className="flex items-center gap-0.5 text-xs sm:gap-1 sm:text-sm">
           <a
             href="#interfaces"
-            className="inline-flex min-h-11 items-center px-2.5 text-muted hover:text-fg sm:px-3"
+            className="inline-flex min-h-11 items-center px-2 whitespace-nowrap text-muted hover:text-fg sm:px-3"
           >
             Interfaces
           </a>
           <a
             href="#invest-paths"
-            className="hidden min-h-11 items-center px-3 text-muted hover:text-fg sm:inline-flex"
+            className="hidden min-h-11 items-center px-3 whitespace-nowrap text-muted hover:text-fg sm:inline-flex"
           >
             Terms
           </a>
           <a
             href="#about"
-            className="inline-flex min-h-11 items-center px-2.5 text-muted hover:text-fg sm:px-3"
+            className="inline-flex min-h-11 items-center px-2 whitespace-nowrap text-muted hover:text-fg sm:px-3"
           >
             Pitch
           </a>
           <a
             href="#deal-room"
-            className="inline-flex min-h-11 items-center rounded-full border border-line px-3 text-primary hover:border-primary"
+            className="inline-flex min-h-11 items-center rounded-full border border-line px-2.5 whitespace-nowrap text-primary hover:border-primary sm:px-3"
           >
             Deal Room
           </a>

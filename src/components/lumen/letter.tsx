@@ -143,8 +143,14 @@ export function Letter({
 
           <div className="grid gap-12 md:grid-cols-[220px_1fr] md:gap-16">
             <div className="md:sticky md:top-28 md:self-start">
-              <div className="glass grid size-32 place-items-center rounded-full">
-                <span className="font-serif text-4xl text-primary">{FOUNDER.initials}</span>
+              <div className="w-44 overflow-hidden rounded-panel border border-primary/35 bg-bg-elevated shadow-[0_16px_44px_-16px_rgba(229,169,92,0.28)]">
+                <img
+                  src={FOUNDER.avatar}
+                  alt={`${FOUNDER.name} — ${FOUNDER.role}`}
+                  width={352}
+                  height={440}
+                  className="aspect-[4/5] w-full object-cover object-[50%_15%]"
+                />
               </div>
               <p className="mt-4 font-serif text-xl text-fg">{FOUNDER.name}</p>
               <p className="mt-1 text-sm leading-relaxed text-muted">{FOUNDER.role}</p>
